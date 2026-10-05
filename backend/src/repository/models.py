@@ -212,6 +212,40 @@ class LessonCompletion(Base):
     )
 
 
+class QuizAttempt(Base):
+    """specs/design/data-models.md §8. Append-only — populated exclusively via
+    QuizAttemptRepository.append(). `answers_fingerprint` is an addition beyond §8's documented
+    columns: a sha256 hex digest of the canonicalized `answers` payload, used as the idempotency
+    key for UNIQUE(quiz_id, learner_id, answers_fingerprint) — the same "constraint is the source
+    of truth, not a prior check-then-insert read" pattern as LessonCompletion, but scoped to
+    content rather than just (learner_id, lesson_id) so a learner's later attempt with genuinely
+    different answers still creates a new row (E4-S2 Notes: "multiple attempts per learner
+    allowed and encouraged")."""
+
+    __tablename__ = "quiz_attempts"
+    __table_args__ = (
+        UniqueConstraint(
+            "quiz_id",
+            "learner_id",
+            "answers_fingerprint",
+            name="uq_quiz_attempts_quiz_id_learner_id_answers_fingerprint",
+        ),
+        Index("ix_quiz_attempts_quiz_id_learner_id_score", "quiz_id", "learner_id", "score"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    quiz_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("quizzes.id"), nullable=False, index=True)
+    learner_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id"), nullable=False, index=True
+    )
+    answers: Mapped[dict[str, object]] = mapped_column(JSON, nullable=False)
+    answers_fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+    score: Mapped[int] = mapped_column(Integer, nullable=False)
+    submitted_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+
+
 class ProgressSnapshot(Base):
     """specs/design/data-models.md §9. Append-only — one new row per lesson completion event,
     never an UPDATE of an existing row. The latest row per enrollment_id is the current

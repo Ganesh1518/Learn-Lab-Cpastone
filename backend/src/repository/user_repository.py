@@ -2,7 +2,7 @@
 
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.repository.models import User
@@ -33,3 +33,10 @@ class UserRepository:
         user.role = role
         await self._session.flush()
         return user
+
+    async def count_by_role(self, role: Role) -> int:
+        """Backs GET /api/admin/analytics `total_learners`/`total_instructors` (E5-S2 AC3)."""
+        result = await self._session.execute(
+            select(func.count()).select_from(User).where(User.role == role)
+        )
+        return result.scalar_one()

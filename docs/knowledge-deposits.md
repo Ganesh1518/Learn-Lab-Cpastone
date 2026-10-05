@@ -4,6 +4,40 @@ Recurring patterns, mistakes, and lessons learned encoded into hooks, skills, an
 
 ---
 
+## Quiz Answer-Key Leak — Caught by Security Review, Fixed, Re-Verified (Group D)
+
+**Mistake:** `QuizAttemptService.submit_attempt`'s grading loop built `correct_answers` by recording every question's `correct_answer` unconditionally — regardless of whether the learner answered it, answered it right, or left it blank:
+```python
+# ❌ WRONG
+for question in questions:
+    question_id = str(question.id)
+    submitted = answers.get(question_id)
+    if submitted is not None and _is_correct(question, submitted):
+        correct_count += 1
+    correct_answers[question_id] = question.correct_answer  # always runs
+```
+This returned the **complete answer key** on every `POST /quizzes/{id}/attempts` and `GET /quizzes/{id}/attempts/{attempt_id}` call — a learner could submit a blank/garbage attempt and get every answer back, defeating multi-attempt grading entirely.
+
+**Solution:** only reveal `correct_answer` for a question the learner actually submitted an answer for *and* got wrong:
+```python
+# ✓ RIGHT
+def _wrong_answer_corrections(questions, answers) -> dict[str, str]:
+    corrections = {}
+    for question in questions:
+        question_id = str(question.id)
+        submitted = answers.get(question_id)
+        if submitted is not None and not _is_correct(question, submitted):
+            corrections[question_id] = question.correct_answer
+    return corrections
+```
+Check the actually-approved UI contract (the validated mockup, `api-contracts.md`) for what's authorized — don't infer "give the learner something generically useful" when the spec says something narrower.
+
+**Why this matters beyond this one bug:** this made it all the way through implementation, 203 passing tests, 96% coverage, and a clean type-check before a security review caught it — none of the correctness tests happened to assert on *scope* of what's returned, only on score correctness. **Lesson for test design:** when a response shape includes sensitive derived data, write at least one test asserting the negative case (what must NOT be present), not just the positive case (what IS correct) — a blank-submission test would have caught this immediately, and is now in the suite (`test_blank_submission_never_leaks_the_full_answer_key`).
+
+**Accepted residual (documented, not fixed):** `get_attempt` recomputes corrections from live question state, not a point-in-time snapshot from submission. If an instructor edits a question's answer key after a learner submits, a later retrieval could show a different (but never broader — still bounded to "answered and now mismatched") result than what submission showed. Not exploitable today; revisit if question-editing-after-publish becomes common.
+
+---
+
 ## Idempotent Append-Only Inserts: Use SAVEPOINT, Not Session Rollback (Group C)
 
 **Context:** `LessonCompletionRepository.append()` needs "insert, or return the existing row if the unique constraint already caught a duplicate" — the same idempotent-append shape Group D's quiz-attempt handling (E4-S2) will likely need too.
@@ -31,6 +65,8 @@ return completion, True
 **Also note:** the `if existing is None: raise` branch is the same "don't silently swallow an invariant violation" rule as the bare-`assert` lesson above — re-raise rather than guessing.
 
 **Revisit for:** Group D's quiz-attempt idempotency (E4-S2) almost certainly needs this exact shape — check this entry before reinventing it.
+
+**Update (Group D):** confirmed — `QuizAttemptRepository.append()` now uses this exact SAVEPOINT/IntegrityError shape, making it 3x-duplicated across `EnrollmentRepository`, `LessonCompletionRepository`, and `QuizAttemptRepository`. Not extracted into a shared helper yet (deferred as technical debt per code review); worth extracting into a reusable `idempotent_append()` utility if a 4th occurrence shows up.
 
 ---
 

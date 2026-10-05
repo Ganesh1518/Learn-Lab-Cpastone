@@ -1,19 +1,25 @@
 """POST .../quiz, GET /quizzes/{id}, POST /quizzes/{id}/questions, GET /quizzes/{id}/questions
-(E4-S1)."""
+(E4-S1); POST/GET /quizzes/{id}/attempts, GET /quizzes/{id}/attempts/{attempt_id} (E4-S2)."""
 
 import uuid
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 
-from src.api.deps import CurrentUser, DbSession, OptionalUser
+from src.api.deps import CorrelationId, CurrentUser, DbSession, OptionalUser
 from src.api.schemas.quiz_schemas import (
+    AttemptListItem,
+    AttemptListResponse,
+    AttemptResponse,
     CreateQuestionRequest,
     CreateQuizRequest,
     QuestionListItem,
     QuestionListResponse,
     QuestionResponse,
     QuizResponse,
+    SubmitAttemptRequest,
 )
+from src.service.audit_service import build_audit_service
+from src.service.quiz_attempt_service import build_quiz_attempt_service
 from src.service.quiz_service import build_quiz_service
 
 router = APIRouter()
@@ -90,4 +96,73 @@ async def list_questions(
             )
             for question in questions
         ]
+    )
+
+
+@router.post("/quizzes/{quiz_id}/attempts", response_model=AttemptResponse, status_code=201)
+async def submit_attempt(
+    quiz_id: uuid.UUID,
+    body: SubmitAttemptRequest,
+    db: DbSession,
+    actor: CurrentUser,
+    correlation_id: CorrelationId,
+) -> AttemptResponse:
+    result = await build_quiz_attempt_service(db).submit_attempt(
+        actor=actor, quiz_id=quiz_id, answers=body.answers
+    )
+
+    if result.created:
+        await build_audit_service(db).log_quiz_attempt_submitted(
+            attempt_id=result.attempt.id,
+            learner_id=result.attempt.learner_id,
+            quiz_id=quiz_id,
+            score=result.attempt.score,
+            correlation_id=correlation_id,
+        )
+
+    return AttemptResponse(
+        attempt_id=result.attempt.id,
+        quiz_id=result.attempt.quiz_id,
+        learner_id=result.attempt.learner_id,
+        score=result.attempt.score,
+        submitted_at=result.attempt.submitted_at,
+        correct_answers=result.correct_answers,
+    )
+
+
+@router.get("/quizzes/{quiz_id}/attempts", response_model=AttemptListResponse)
+async def list_attempts(
+    quiz_id: uuid.UUID,
+    db: DbSession,
+    actor: CurrentUser,
+    learner_id: uuid.UUID | None = None,
+    best: bool = Query(default=False),
+) -> AttemptListResponse:
+    attempts = await build_quiz_attempt_service(db).list_attempts(
+        actor=actor, quiz_id=quiz_id, learner_id=learner_id, best=best
+    )
+    return AttemptListResponse(
+        items=[
+            AttemptListItem(
+                attempt_id=attempt.id, score=attempt.score, submitted_at=attempt.submitted_at
+            )
+            for attempt in attempts
+        ]
+    )
+
+
+@router.get("/quizzes/{quiz_id}/attempts/{attempt_id}", response_model=AttemptResponse)
+async def get_attempt(
+    quiz_id: uuid.UUID, attempt_id: uuid.UUID, db: DbSession, actor: CurrentUser
+) -> AttemptResponse:
+    attempt, correct_answers = await build_quiz_attempt_service(db).get_attempt(
+        actor=actor, quiz_id=quiz_id, attempt_id=attempt_id
+    )
+    return AttemptResponse(
+        attempt_id=attempt.id,
+        quiz_id=attempt.quiz_id,
+        learner_id=attempt.learner_id,
+        score=attempt.score,
+        submitted_at=attempt.submitted_at,
+        correct_answers=correct_answers,
     )

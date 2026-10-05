@@ -7,7 +7,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import cast
 
-from sqlalchemy import insert, literal, select
+from sqlalchemy import func, insert, literal, select
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -49,6 +49,23 @@ class EnrollmentRepository:
 
     async def get_by_id(self, enrollment_id: uuid.UUID) -> Enrollment | None:
         return await self._session.get(Enrollment, enrollment_id)
+
+    async def get_by_learner_and_course(
+        self, *, learner_id: uuid.UUID, course_id: uuid.UUID
+    ) -> Enrollment | None:
+        """Backs the quiz-attempt and quiz-questions enrollment checks (E4-S2 AC1; Group B gap
+        fix for GET /quizzes/{id}/questions)."""
+        result = await self._session.execute(
+            select(Enrollment).where(
+                Enrollment.learner_id == learner_id, Enrollment.course_id == course_id
+            )
+        )
+        return result.scalar_one_or_none()
+
+    async def count_all(self) -> int:
+        """Backs GET /api/admin/analytics `total_enrollments` (E5-S2 AC3)."""
+        result = await self._session.execute(select(func.count()).select_from(Enrollment))
+        return result.scalar_one()
 
     async def list_by_course_with_learner(
         self, course_id: uuid.UUID

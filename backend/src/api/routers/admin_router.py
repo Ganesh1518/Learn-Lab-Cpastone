@@ -11,12 +11,14 @@ import uuid
 from fastapi import APIRouter
 
 from src.api.deps import AdminUser, CorrelationId, DbSession
+from src.api.schemas.analytics_schemas import AdminAnalyticsResponse, AdminEngagementResponse
 from src.api.schemas.auth_schemas import (
     CreateUserAsAdminRequest,
     RegisterResponse,
     RoleUpdateRequest,
     RoleUpdateResponse,
 )
+from src.service.analytics_service import build_analytics_service
 from src.service.audit_service import build_audit_service
 from src.service.auth_service import build_auth_service
 from src.service.authorization_service import AuthorizationService
@@ -66,3 +68,23 @@ async def update_user_role(
     )
 
     return RoleUpdateResponse(user_id=result.user.id, role=result.user.role)
+
+
+@router.get("/analytics", response_model=AdminAnalyticsResponse)
+async def get_admin_analytics(db: DbSession, actor: AdminUser) -> AdminAnalyticsResponse:
+    result = await build_analytics_service(db).get_admin_analytics(actor=actor)
+    return AdminAnalyticsResponse(
+        total_enrollments=result.total_enrollments,
+        total_courses=result.total_courses,
+        total_learners=result.total_learners,
+        total_instructors=result.total_instructors,
+    )
+
+
+@router.get("/analytics/engagement", response_model=AdminEngagementResponse)
+async def get_admin_engagement(db: DbSession, actor: AdminUser) -> AdminEngagementResponse:
+    result = await build_analytics_service(db).get_admin_engagement(actor=actor)
+    return AdminEngagementResponse(
+        average_progress_percentage=result.average_progress_percentage,
+        learner_count_by_band=result.learner_count_by_band,
+    )

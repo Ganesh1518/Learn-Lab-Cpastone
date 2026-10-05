@@ -1,5 +1,6 @@
-"""Pydantic request/response DTOs for quiz and question endpoints."""
+"""Pydantic request/response DTOs for quiz, question, and quiz-attempt endpoints."""
 
+from datetime import datetime
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -48,3 +49,35 @@ class QuestionListItem(BaseModel):
 
 class QuestionListResponse(BaseModel):
     items: list[QuestionListItem]
+
+
+class SubmitAttemptRequest(BaseModel):
+    """`answers` is `object | None` (not `dict[str, str | bool] | None`) so a malformed payload
+    (e.g. a list) reaches the service layer as MISSING_FIELD (400) instead of Pydantic's own
+    422 — mirrors CreateQuestionRequest's Optional-field pattern."""
+
+    answers: object | None = None
+
+
+class AttemptResponse(BaseModel):
+    """`correct_answers` is deliberately a partial map, not the full answer key: it only
+    contains an entry for a question the learner answered incorrectly (populated by
+    quiz_attempt_service._wrong_answer_corrections()). Unanswered and correctly-answered
+    questions are never included — see that function's docstring for why."""
+
+    attempt_id: UUID
+    quiz_id: UUID
+    learner_id: UUID
+    score: int
+    submitted_at: datetime
+    correct_answers: dict[str, str]
+
+
+class AttemptListItem(BaseModel):
+    attempt_id: UUID
+    score: int
+    submitted_at: datetime
+
+
+class AttemptListResponse(BaseModel):
+    items: list[AttemptListItem]

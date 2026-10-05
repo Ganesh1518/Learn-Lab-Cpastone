@@ -210,3 +210,27 @@ class EnrollmentNotFoundException(DomainError):
 
     def __init__(self) -> None:
         super().__init__("Enrollment not found")
+
+
+class NotEnrolledException(DomainError):
+    code = "NOT_ENROLLED"
+    status_code = 403
+
+    def __init__(self) -> None:
+        super().__init__("Learner has no enrollment in this quiz's course")
+
+
+class QuizNotReadyException(DomainError):
+    code = "QUIZ_NOT_READY"
+    status_code = 409
+
+    def __init__(self) -> None:
+        super().__init__("Quiz has no questions yet")
+
+
+class AttemptNotFoundException(DomainError):
+    code = "ATTEMPT_NOT_FOUND"
+    status_code = 404
+
+    def __init__(self) -> None:
+        super().__init__("Quiz attempt not found")

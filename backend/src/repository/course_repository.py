@@ -36,6 +36,11 @@ class CourseRepository:
     async def get_by_id(self, course_id: uuid.UUID) -> Course | None:
         return await self._session.get(Course, course_id)
 
+    async def count_all(self) -> int:
+        """Backs GET /api/admin/analytics `total_courses` (E5-S2 AC3)."""
+        result = await self._session.execute(select(func.count()).select_from(Course))
+        return result.scalar_one()
+
     async def update_state(self, course_id: uuid.UUID, state: CourseState) -> Course | None:
         course = await self.get_by_id(course_id)
         if course is None:

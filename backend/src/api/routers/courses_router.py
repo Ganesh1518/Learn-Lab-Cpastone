@@ -6,6 +6,7 @@ import uuid
 from fastapi import APIRouter, Query
 
 from src.api.deps import CorrelationId, CurrentUser, DbSession, OptionalUser
+from src.api.schemas.analytics_schemas import CourseAnalyticsResponse
 from src.api.schemas.course_schemas import (
     CourseCatalogItem,
     CourseCatalogResponse,
@@ -14,6 +15,7 @@ from src.api.schemas.course_schemas import (
     CourseStateUpdateResponse,
     CreateCourseRequest,
 )
+from src.service.analytics_service import build_analytics_service
 from src.service.audit_service import build_audit_service
 from src.service.catalog_service import build_catalog_service
 from src.service.course_service import build_course_service
@@ -123,3 +125,13 @@ async def update_course_state(
         state=result.course.state,
         updated_at=result.course.updated_at,
     )
+
+
+@router.get("/{course_id}/analytics", response_model=CourseAnalyticsResponse)
+async def get_course_analytics(
+    course_id: uuid.UUID, db: DbSession, actor: CurrentUser
+) -> CourseAnalyticsResponse:
+    learner_count_by_band = await build_analytics_service(db).get_course_analytics(
+        actor=actor, course_id=course_id
+    )
+    return CourseAnalyticsResponse(learner_count_by_band=learner_count_by_band)

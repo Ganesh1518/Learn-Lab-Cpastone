@@ -1,6 +1,9 @@
 """Quiz authoring: create quizzes, add/list questions (E4-S1).
 
-Depends on repository/, types/, config/.
+Depends on repository/, types/, config/. Quiz submission/grading lives in
+src/service/quiz_attempt_service.py (E4-S2) — split into its own module to keep each file
+focused on one responsibility; quiz_attempt_service.py reuses get_quiz_with_course_or_404()
+below rather than duplicating the quiz->lesson->module->course resolution.
 """
 
 import uuid
@@ -9,16 +12,18 @@ from dataclasses import dataclass
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.repository.course_repository import CourseRepository
+from src.repository.enrollment_repository import EnrollmentRepository
 from src.repository.lesson_repository import LessonRepository
 from src.repository.models import Course, Question, Quiz
 from src.repository.module_repository import ModuleRepository
 from src.repository.question_repository import QuestionRepository
 from src.repository.quiz_repository import QuizRepository
 from src.service.authorization_service import AuthenticatedActor, AuthorizationService
-from src.types.enums import CourseState, QuestionType
+from src.types.enums import CourseState, QuestionType, Role
 from src.types.errors import (
     CourseNotEditableException,
     CourseNotFoundException,
+    ForbiddenResourceAccessException,
     InvalidQuestionTypeException,
     LessonNotFoundException,
     MissingFieldException,
@@ -35,6 +40,37 @@ class QuizWithCourse:
     course: Course
 
 
+async def get_quiz_with_course_or_404(
+    *,
+    quiz_repository: QuizRepository,
+    lesson_repository: LessonRepository,
+    module_repository: ModuleRepository,
+    course_repository: CourseRepository,
+    quiz_id: uuid.UUID,
+) -> QuizWithCourse:
+    """Shared quiz->lesson->module->course resolution used by both QuizService (E4-S1) and
+    QuizAttemptService (E4-S2)."""
+    quiz = await quiz_repository.get_by_id(quiz_id)
+    if quiz is None:
+        raise QuizNotFoundException()
+    lesson = await lesson_repository.get_by_id(quiz.lesson_id)
+    if lesson is None:
+        # FK guarantees a lesson row exists for every quiz in normal operation; an invariant
+        # violation here, not an expected "not found" input. `assert` would be stripped under
+        # -O/PYTHONOPTIMIZE; raise explicitly so this fails loudly and deterministically.
+        raise LessonNotFoundException()
+    module = await module_repository.get_by_id(lesson.module_id)
+    if module is None:
+        # Same invariant as above, one level up: a module row is guaranteed for every lesson in
+        # normal operation.
+        raise ModuleNotFoundException()
+    course = await course_repository.get_by_id(module.course_id)
+    if course is None:
+        # Same invariant as above, one level up.
+        raise CourseNotFoundException()
+    return QuizWithCourse(quiz=quiz, course=course)
+
+
 class QuizService:
     def __init__(
         self,
@@ -43,12 +79,14 @@ class QuizService:
         lesson_repository: LessonRepository,
         quiz_repository: QuizRepository,
         question_repository: QuestionRepository,
+        enrollment_repository: EnrollmentRepository,
     ) -> None:
         self._course_repository = course_repository
         self._module_repository = module_repository
         self._lesson_repository = lesson_repository
         self._quiz_repository = quiz_repository
         self._question_repository = question_repository
+        self._enrollment_repository = enrollment_repository
 
     async def create_quiz(
         self,
@@ -75,7 +113,7 @@ class QuizService:
         self, *, actor: AuthenticatedActor | None, quiz_id: uuid.UUID
     ) -> tuple[Quiz, int]:
         """E4-S1 AC5. Returns (quiz, question_count)."""
-        quiz_with_course = await self._get_quiz_with_course_or_404(quiz_id)
+        quiz_with_course = await self._resolve(quiz_id)
         if quiz_with_course.course.state != CourseState.PUBLISHED:
             if actor is None:
                 raise QuizNotFoundException()
@@ -95,7 +133,7 @@ class QuizService:
         order: int | None,
     ) -> Question:
         """E4-S1 AC2, AC3, AC6."""
-        quiz_with_course = await self._get_quiz_with_course_or_404(quiz_id)
+        quiz_with_course = await self._resolve(quiz_id)
         AuthorizationService.require_strict_owner(actor, quiz_with_course.course.created_by)
         if quiz_with_course.course.state != CourseState.DRAFT:
             raise CourseNotEditableException()
@@ -133,14 +171,24 @@ class QuizService:
     ) -> list[Question]:
         """E4-S1 AC4. correct_answer is never included in this response (E4-S1 Notes).
 
-        api-contracts.md requires auth for every caller (unlike the quiz-detail endpoint, which
-        is public for PUBLISHED courses): "learner must be enrolled, or caller is owner/admin".
-        Enrollment does not exist until Group C, so any authenticated caller is accepted for a
-        PUBLISHED course's quiz for now; non-published courses still enforce strict owner/admin.
+        api-contracts.md: "learner must be enrolled, or caller is owner/admin". For a PUBLISHED
+        course, a caller who is neither the owning instructor nor admin must hold a real
+        enrollment in the course (Group D gap fix: Group B accepted any authenticated caller
+        here because enrollment did not exist yet; Group C added it).
         """
-        quiz_with_course = await self._get_quiz_with_course_or_404(quiz_id)
-        if quiz_with_course.course.state != CourseState.PUBLISHED:
-            AuthorizationService.require_self_or_admin(actor, quiz_with_course.course.created_by)
+        quiz_with_course = await self._resolve(quiz_id)
+        course = quiz_with_course.course
+        if course.state != CourseState.PUBLISHED:
+            AuthorizationService.require_self_or_admin(actor, course.created_by)
+        else:
+            is_owner = actor.user_id == course.created_by
+            is_admin = actor.role == Role.ADMIN
+            if not (is_owner or is_admin):
+                enrollment = await self._enrollment_repository.get_by_learner_and_course(
+                    learner_id=actor.user_id, course_id=course.id
+                )
+                if enrollment is None:
+                    raise ForbiddenResourceAccessException()
         return await self._question_repository.list_by_quiz(quiz_id)
 
     def _validate_options(self, type_: QuestionType, options: list[str] | None) -> list[str] | None:
@@ -156,24 +204,14 @@ class QuizService:
             raise CourseNotFoundException()
         return course
 
-    async def _get_quiz_with_course_or_404(self, quiz_id: uuid.UUID) -> QuizWithCourse:
-        quiz = await self._quiz_repository.get_by_id(quiz_id)
-        if quiz is None:
-            raise QuizNotFoundException()
-        lesson = await self._lesson_repository.get_by_id(quiz.lesson_id)
-        if lesson is None:
-            # FK guarantees a lesson row exists for every quiz in normal operation; an
-            # invariant violation here, not an expected "not found" input. `assert` would be
-            # stripped under -O/PYTHONOPTIMIZE; raise explicitly so this fails loudly and
-            # deterministically.
-            raise LessonNotFoundException()
-        module = await self._module_repository.get_by_id(lesson.module_id)
-        if module is None:
-            # Same invariant as above, one level up: a module row is guaranteed for every
-            # lesson in normal operation.
-            raise ModuleNotFoundException()
-        course = await self._get_course_or_404(module.course_id)
-        return QuizWithCourse(quiz=quiz, course=course)
+    async def _resolve(self, quiz_id: uuid.UUID) -> QuizWithCourse:
+        return await get_quiz_with_course_or_404(
+            quiz_repository=self._quiz_repository,
+            lesson_repository=self._lesson_repository,
+            module_repository=self._module_repository,
+            course_repository=self._course_repository,
+            quiz_id=quiz_id,
+        )
 
 
 def build_quiz_service(session: AsyncSession) -> QuizService:
@@ -185,4 +223,5 @@ def build_quiz_service(session: AsyncSession) -> QuizService:
         LessonRepository(session),
         QuizRepository(session),
         QuestionRepository(session),
+        EnrollmentRepository(session),
     )

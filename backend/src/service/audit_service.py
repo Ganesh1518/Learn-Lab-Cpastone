@@ -112,6 +112,27 @@ class AuditService:
             details={"lesson_id": str(lesson_id)},
         )
 
+    async def log_quiz_attempt_submitted(
+        self,
+        *,
+        attempt_id: uuid.UUID,
+        learner_id: uuid.UUID,
+        quiz_id: uuid.UUID,
+        score: int,
+        correlation_id: uuid.UUID,
+    ) -> AuditLog:
+        """E4-S2/E5-S3: POST .../attempts creates an audit_log entry with
+        entity_type=quiz_attempt, action=submitted, learner_id masked as actor_id. `score` is
+        not PII (data-models.md §11 example) so it is safe in `details`."""
+        return await self._record(
+            correlation_id=correlation_id,
+            entity_type=AuditEntityType.QUIZ_ATTEMPT,
+            entity_id=attempt_id,
+            action="submitted",
+            actor_id=learner_id,
+            details={"quiz_id": str(quiz_id), "score": score},
+        )
+
     async def _record(
         self,
         *,

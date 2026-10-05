@@ -1,21 +1,23 @@
 === LearnLab Session 1 ===
 date: 2026-10-05
 mode: full (resume mode — brd/spec/design already approved, starting at implementation)
-groups_completed: [A, B, C]
-groups_remaining: [D]
-current_group: none (Group D starting next)
+groups_completed: [A, B, C, D]
+groups_remaining: []
+current_group: none — ALL 13 STORIES ACROSS ALL 5 EPICS IMPLEMENTED
 current_stories: []
 sprint_contract: none
-last_commit: dd791ab (group-b-course-authoring) — Group C commit pending on group-c-enrollment-progress
-features_passing: 164 / 164 (Group A + B + C backend)
-coverage: 95% (Group A + B + C backend)
-learned_rules: 3 (login rate limiter concurrency edge case; bare `assert` anti-pattern
+last_commit: c6f9da6 (group-c-enrollment-progress) — Group D commit pending on group-d-quiz-grading-analytics
+features_passing: 214 / 214 (Groups A+B+C+D backend)
+coverage: 96% (Groups A+B+C+D backend)
+learned_rules: 4 (login rate limiter concurrency edge case; bare `assert` anti-pattern
   recurring across story groups; async SQLAlchemy begin_nested/MissingGreenlet gotcha
-  — see docs/knowledge-deposits.md)
+  (now 3x-duplicated, flagged as technical debt); quiz answer-key leak — caught by
+  security review, fixed, independently re-verified — see docs/knowledge-deposits.md
 blocked_stories: none
 errors: none
-next_action: Implement Group D (E4-S2 Quiz Submission/Grading, E5-S2 Analytics) on a branch
-  stacked on group-b-course-authoring
+next_action: All backend implementation complete. Remaining work: Playwright E2E tests
+  (/test), formal /evaluate pass, /capstone-audit, and connecting a real git remote +
+  opening PRs (see PR/Remote Status section below — this is the main outstanding gap)
 
 ---
 
@@ -33,8 +35,8 @@ to simulate PRs, and do NOT stop implementation because of the missing remote.
   main (untouched, still at initial scaffold commit)
     └─ group-a-foundations (committed: d39c651)
          └─ group-b-course-authoring (committing now)
-              └─ group-c-enrollment-progress (committing now)
-                   └─ group-d-* (next)
+              └─ group-c-enrollment-progress (committed: c6f9da6)
+                   └─ group-d-quiz-grading-analytics (committing now — LAST group)
 
 `main` will stay at the scaffold commit until a real remote is connected and real
 PRs are opened against it. This is a known, explicitly-accepted gap in the capstone
@@ -54,7 +56,7 @@ evidence, but it is NOT a substitute for the actual PR mechanism the rubric asks
 /brd:        complete — specs/brd/brd.md (approved)
 /spec:       complete — specs/stories/ (13 stories, 5 epics), features.json (79 features), dependency-graph.md
 /design:     complete — specs/design/ (8 docs + 2 schemas), specs/design/mockups/ (11 HTML mockups, validated against api-contracts.md)
-/implement:  in progress — Groups A, B, C done (reviewed), Group D next
+/implement:  COMPLETE — all 4 groups (A, B, C, D), all 13 stories, all reviewed
 /test:       not started (Playwright E2E pending — needs frontend pages, which land with their respective story groups)
 /evaluate:   not started
 /review:     ongoing per-group (security-reviewer + clean-code review before each group is considered done)
@@ -118,10 +120,27 @@ Still open: Group B's quiz-question auth gap (any authenticated caller can view 
   tightened to check real enrollment status. NOT done in Group C — flagging for
   Group D or a follow-up, since it wasn't in Group C's assigned story scope.
 
-### Group D (Advanced) — NEXT
-Stories: E4-S2 (Quiz Submission/Grading), E5-S2 (Analytics)
-Depends on: Group C
-Branch: to be created from group-c-enrollment-progress
+### Group D (Advanced) — DONE (FINAL GROUP)
+Stories: E4-S2 (Quiz Submission/Grading), E5-S2 (Analytics), plus closed a carried-
+  forward Group B gap (quiz-questions endpoint now checks real enrollment)
+Branch: group-d-quiz-grading-analytics (stacked on group-c-enrollment-progress)
+Tests: 214/214 passing (164 prior + 50 new), 96% coverage, ruff/mypy clean,
+  17/17 architecture tests pass
+Review: 2 rounds (security + clean-code). Round 1 found a BLOCK: the quiz-attempt
+  submission/retrieval endpoints leaked the COMPLETE answer key on every request,
+  including blank/garbage submissions (the loop populated correct_answer for every
+  question unconditionally). Fixed in round 2: correct_answer now only revealed for
+  questions actually answered incorrectly — never unanswered, never correct. Fix
+  independently re-verified by a second security pass (traced code, re-ran tests,
+  grepped whole codebase for other correct_answer exposure — none found). One new
+  WARN noted and accepted: get_attempt recomputes from live question state rather
+  than a submission-time snapshot (theoretical drift if an instructor edits a
+  question after submission; not exploitable today, documented not fixed).
+  Also found: idempotent-append SAVEPOINT pattern now 3x-duplicated across
+  repositories — deferred as technical debt per explicit instruction, documented in
+  docs/knowledge-deposits.md, not refactored.
+Grading: pure integer floor division (correct_count*100)//total_questions,
+  verified no floats anywhere in the scoring path (NFR-01).
 
 ---
 
@@ -131,12 +150,12 @@ AC-01 (Enrollment):            [x] done              — Group C (E3-S2)
 AC-02 (Course Creation):       [x] done              — Group B (E2-S1)
 AC-03 (Content Authoring):     [x] done              — Group B (E2-S2)
 AC-04 (Publication):           [x] done              — Group B (E2-S3)
-AC-05 (Quiz Engine):           [~] partial (builder done, grading pending) — Group B (E4-S1) / Group D (E4-S2)
-AC-06 (Multi-Attempt):         [ ] not started      — Group D (E4-S2)
+AC-05 (Quiz Engine):           [x] done              — Group B (E4-S1) + Group D (E4-S2)
+AC-06 (Multi-Attempt):         [x] done              — Group D (E4-S2)
 AC-07 (Progress Tracking):     [x] done              — Group C (E5-S1)
 AC-08 (State Machine):         [x] done              — Group B (E2-S3)
-AC-09 (Instructor Analytics):  [ ] not started      — Group D (E5-S2)
-AC-10 (Admin Console):         [ ] not started      — Group D (E5-S2)
+AC-09 (Instructor Analytics):  [x] done              — Group D (E5-S2)
+AC-10 (Admin Console):         [x] done              — Group D (E5-S2)
 
 (AC-01 through AC-10 map to functional stories; E1-S1/S2/S3 and E5-S3 implement
 the auth/RBAC/audit NFRs underneath all of them, not a standalone numbered AC.)
@@ -145,7 +164,7 @@ the auth/RBAC/audit NFRs underneath all of them, not a standalone numbered AC.)
 
 ## Test Coverage Tracking (Target: ≥80%)
 
-Backend (Groups A+B+C): 95% (164 tests)
+Backend (Groups A+B+C+D): 96% (214 tests) — ALL 10 ACs implemented and tested
 Frontend: 0% (no page components yet — all stories so far are API/Service layer only)
 E2E (Playwright): 0% (pending frontend pages — none of Groups A/B required UI per
   the dependency graph's Layer tags; first UI likely needed in Group C for
@@ -154,4 +173,4 @@ E2E (Playwright): 0% (pending frontend pages — none of Groups A/B required UI 
 ---
 
 Reminder: See docs/business-case.md and specs/app_spec.md for full requirements.
-See docs/knowledge-deposits.md for accumulated lessons (currently: 3 entries).
+See docs/knowledge-deposits.md for accumulated lessons (currently: 4 entries).

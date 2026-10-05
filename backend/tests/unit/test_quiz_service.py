@@ -9,6 +9,7 @@ import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from src.repository.course_repository import CourseRepository
+from src.repository.enrollment_repository import EnrollmentRepository
 from src.repository.lesson_repository import LessonRepository
 from src.repository.models import Lesson, Module
 from src.repository.module_repository import ModuleRepository
@@ -68,6 +69,7 @@ async def test_get_quiz_raises_explicit_error_when_lesson_unexpectedly_missing(
             _VanishingLessonRepository(session),
             QuizRepository(session),
             QuestionRepository(session),
+            EnrollmentRepository(session),
         )
 
         with pytest.raises(LessonNotFoundException):
@@ -89,6 +91,7 @@ async def test_get_quiz_raises_explicit_error_when_module_unexpectedly_missing(
             LessonRepository(session),
             QuizRepository(session),
             QuestionRepository(session),
+            EnrollmentRepository(session),
         )
 
         with pytest.raises(ModuleNotFoundException):
