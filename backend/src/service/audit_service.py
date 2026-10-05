@@ -74,6 +74,44 @@ class AuditService:
             new_state=new_state,
         )
 
+    async def log_enrollment_created(
+        self,
+        *,
+        enrollment_id: uuid.UUID,
+        learner_id: uuid.UUID,
+        course_id: uuid.UUID,
+        correlation_id: uuid.UUID,
+    ) -> AuditLog:
+        """E5-S3 AC3: POST /api/enrollments creates an audit_log entry with
+        entity_type=enrollment, action=created, learner_id masked as the opaque actor_id."""
+        return await self._record(
+            correlation_id=correlation_id,
+            entity_type=AuditEntityType.ENROLLMENT,
+            entity_id=enrollment_id,
+            action="created",
+            actor_id=learner_id,
+            details={"course_id": str(course_id)},
+        )
+
+    async def log_lesson_completed(
+        self,
+        *,
+        completion_id: uuid.UUID,
+        learner_id: uuid.UUID,
+        lesson_id: uuid.UUID,
+        correlation_id: uuid.UUID,
+    ) -> AuditLog:
+        """E5-S3 AC5: POST .../lessons/{id}/complete creates an audit_log entry with
+        entity_type=lesson_completion, action=completed, learner_id masked as actor_id."""
+        return await self._record(
+            correlation_id=correlation_id,
+            entity_type=AuditEntityType.LESSON_COMPLETION,
+            entity_id=completion_id,
+            action="completed",
+            actor_id=learner_id,
+            details={"lesson_id": str(lesson_id)},
+        )
+
     async def _record(
         self,
         *,

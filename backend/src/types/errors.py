@@ -186,3 +186,27 @@ class InvalidQueryParamException(DomainError):
     def __init__(self, param: str) -> None:
         super().__init__(f"Invalid value for query parameter: {param}")
         self.param = param
+
+
+class DuplicateEnrollmentException(DomainError):
+    code = "DUPLICATE_ENROLLMENT"
+    status_code = 409
+
+    def __init__(self) -> None:
+        super().__init__("Learner is already enrolled in this course")
+
+
+class EnrollmentNotAllowedException(DomainError):
+    code = "ENROLLMENT_NOT_ALLOWED"
+    status_code = 409
+
+    def __init__(self) -> None:
+        super().__init__("Course is not open for enrollment")
+
+
+class EnrollmentNotFoundException(DomainError):
+    code = "ENROLLMENT_NOT_FOUND"
+    status_code = 404
+
+    def __init__(self) -> None:
+        super().__init__("Enrollment not found")

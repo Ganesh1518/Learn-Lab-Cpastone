@@ -1,6 +1,7 @@
-"""Shared helpers for Group B (course authoring) integration tests. Not a test module itself —
-pytest only collects files matching test_*.py, so this plain helper file is safe to import from
-several test files without duplicating registration/login/course-creation boilerplate.
+"""Shared helpers for course authoring, enrollment, and progress-tracking integration tests
+(Group B, Group C). Not a test module itself — pytest only collects files matching test_*.py, so
+this plain helper file is safe to import from several test files without duplicating
+registration/login/course-creation boilerplate.
 """
 
 from httpx import AsyncClient
@@ -101,3 +102,30 @@ async def publish_course(client: AsyncClient, instructor_token: str, course_id: 
         headers={"Authorization": f"Bearer {instructor_token}"},
     )
     assert response.status_code == 200, response.text
+
+
+async def build_published_course_with_lessons(
+    client: AsyncClient, instructor_token: str, *, lesson_count: int
+) -> tuple[str, list[str]]:
+    """A PUBLISHED course with a single module containing `lesson_count` lessons — the fixture
+    shape Group C's enrollment/progress tests need (E3-S2, E5-S1)."""
+    course_id = await create_draft_course(client, instructor_token)
+    module_id = await add_module(client, instructor_token, course_id)
+    lesson_ids = [
+        await add_lesson(
+            client, instructor_token, course_id, module_id, title=f"Lesson {i}", order=i
+        )
+        for i in range(1, lesson_count + 1)
+    ]
+    await publish_course(client, instructor_token, course_id)
+    return course_id, lesson_ids
+
+
+async def enroll_learner(client: AsyncClient, learner_token: str, course_id: str) -> str:
+    response = await client.post(
+        "/api/enrollments",
+        json={"course_id": course_id},
+        headers={"Authorization": f"Bearer {learner_token}"},
+    )
+    assert response.status_code == 201, response.text
+    return str(response.json()["enrollment_id"])

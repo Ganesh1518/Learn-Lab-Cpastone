@@ -1,19 +1,20 @@
 === LearnLab Session 1 ===
 date: 2026-10-05
 mode: full (resume mode — brd/spec/design already approved, starting at implementation)
-groups_completed: [A, B]
-groups_remaining: [C, D]
-current_group: none (Group C starting next)
+groups_completed: [A, B, C]
+groups_remaining: [D]
+current_group: none (Group D starting next)
 current_stories: []
 sprint_contract: none
-last_commit: d39c651 (group-a-foundations) — Group B commit pending on group-b-course-authoring
-features_passing: 120 / 120 (Group A + B backend)
-coverage: 94% (Group A + B backend)
-learned_rules: 2 (login rate limiter concurrency edge case; bare `assert` anti-pattern
-  recurring across story groups — see docs/knowledge-deposits.md)
+last_commit: dd791ab (group-b-course-authoring) — Group C commit pending on group-c-enrollment-progress
+features_passing: 164 / 164 (Group A + B + C backend)
+coverage: 95% (Group A + B + C backend)
+learned_rules: 3 (login rate limiter concurrency edge case; bare `assert` anti-pattern
+  recurring across story groups; async SQLAlchemy begin_nested/MissingGreenlet gotcha
+  — see docs/knowledge-deposits.md)
 blocked_stories: none
 errors: none
-next_action: Implement Group C (E3-S2 Enrollment, E5-S1 Progress Tracking) on a branch
+next_action: Implement Group D (E4-S2 Quiz Submission/Grading, E5-S2 Analytics) on a branch
   stacked on group-b-course-authoring
 
 ---
@@ -32,8 +33,8 @@ to simulate PRs, and do NOT stop implementation because of the missing remote.
   main (untouched, still at initial scaffold commit)
     └─ group-a-foundations (committed: d39c651)
          └─ group-b-course-authoring (committing now)
-              └─ group-c-* (next)
-                   └─ group-d-*
+              └─ group-c-enrollment-progress (committing now)
+                   └─ group-d-* (next)
 
 `main` will stay at the scaffold commit until a real remote is connected and real
 PRs are opened against it. This is a known, explicitly-accepted gap in the capstone
@@ -53,7 +54,7 @@ evidence, but it is NOT a substitute for the actual PR mechanism the rubric asks
 /brd:        complete — specs/brd/brd.md (approved)
 /spec:       complete — specs/stories/ (13 stories, 5 epics), features.json (79 features), dependency-graph.md
 /design:     complete — specs/design/ (8 docs + 2 schemas), specs/design/mockups/ (11 HTML mockups, validated against api-contracts.md)
-/implement:  in progress — Groups A, B done (reviewed), Group C next
+/implement:  in progress — Groups A, B, C done (reviewed), Group D next
 /test:       not started (Playwright E2E pending — needs frontend pages, which land with their respective story groups)
 /evaluate:   not started
 /review:     ongoing per-group (security-reviewer + clean-code review before each group is considered done)
@@ -94,28 +95,45 @@ Judgment calls (verified correct by coordinator against specs/design/api-contrac
   - Frontend: skipped per dependency-graph Layer tags (API/Service only), same as
     Group A precedent.
 
-### Group C (Learner Engagement) — NEXT
+### Group C (Learner Engagement) — DONE
 Stories: E3-S2 (Enrollment), E5-S1 (Progress Tracking)
-Depends on: Group B (course state, enrollment target)
-Note: Group B's quiz-question auth gap (above) should be tightened once enrollment
-  exists — check for real enrollment status instead of "any authenticated caller".
-Branch: to be created from group-b-course-authoring
+Branch: group-c-enrollment-progress (stacked on group-b-course-authoring), committing now
+Tests: 164/164 passing (120 prior + 44 new), 95% coverage, ruff/mypy clean, 15/15
+  architecture tests pass (includes 5 new append-only-trigger tests for
+  enrollments/lesson_completions/progress_snapshots)
+Review: 2 rounds (security + clean-code), both CLEAR/clean, no fixes needed — one
+  cosmetic non-blocking suggestion (extra inline comment) left as-is.
+Race conditions (the hard requirement for this group, per BRD): enrollment uses a
+  single atomic INSERT...SELECT statement — course PUBLISHED-state check and the
+  write happen in one SQL statement, no await gap for a race. Duplicate enrollment
+  rejected via DB UNIQUE(learner_id, course_id) constraint, not check-then-insert.
+  Verified directly by coordinator (read the SQL, ran the concurrency tests).
+Judgment calls (verified correct by coordinator): GET /courses/{id}/learners
+  implemented in enrollments_router.py per E3-S2 AC5 despite a component-map.md
+  inconsistency listing it under two routers; lesson-completion audit only logs on
+  first completion (created=True), not idempotent repeats — reviewed as a
+  logging-noise decision with no security/audit-evidence gap, not a defect.
+Still open: Group B's quiz-question auth gap (any authenticated caller can view a
+  PUBLISHED course's questions — enrollment wasn't checkable until now) should be
+  tightened to check real enrollment status. NOT done in Group C — flagging for
+  Group D or a follow-up, since it wasn't in Group C's assigned story scope.
 
-### Group D (Advanced) — PENDING
+### Group D (Advanced) — NEXT
 Stories: E4-S2 (Quiz Submission/Grading), E5-S2 (Analytics)
 Depends on: Group C
+Branch: to be created from group-c-enrollment-progress
 
 ---
 
 ## AC Tracking (Target: 10/10)
 
-AC-01 (Enrollment):            [ ] not started      — Group C (E3-S2)
+AC-01 (Enrollment):            [x] done              — Group C (E3-S2)
 AC-02 (Course Creation):       [x] done              — Group B (E2-S1)
 AC-03 (Content Authoring):     [x] done              — Group B (E2-S2)
 AC-04 (Publication):           [x] done              — Group B (E2-S3)
 AC-05 (Quiz Engine):           [~] partial (builder done, grading pending) — Group B (E4-S1) / Group D (E4-S2)
 AC-06 (Multi-Attempt):         [ ] not started      — Group D (E4-S2)
-AC-07 (Progress Tracking):     [ ] not started      — Group C (E5-S1)
+AC-07 (Progress Tracking):     [x] done              — Group C (E5-S1)
 AC-08 (State Machine):         [x] done              — Group B (E2-S3)
 AC-09 (Instructor Analytics):  [ ] not started      — Group D (E5-S2)
 AC-10 (Admin Console):         [ ] not started      — Group D (E5-S2)
@@ -127,7 +145,7 @@ the auth/RBAC/audit NFRs underneath all of them, not a standalone numbered AC.)
 
 ## Test Coverage Tracking (Target: ≥80%)
 
-Backend (Groups A+B): 94% (120 tests)
+Backend (Groups A+B+C): 95% (164 tests)
 Frontend: 0% (no page components yet — all stories so far are API/Service layer only)
 E2E (Playwright): 0% (pending frontend pages — none of Groups A/B required UI per
   the dependency graph's Layer tags; first UI likely needed in Group C for
@@ -136,4 +154,4 @@ E2E (Playwright): 0% (pending frontend pages — none of Groups A/B required UI 
 ---
 
 Reminder: See docs/business-case.md and specs/app_spec.md for full requirements.
-See docs/knowledge-deposits.md for accumulated lessons (currently: 2 entries).
+See docs/knowledge-deposits.md for accumulated lessons (currently: 3 entries).

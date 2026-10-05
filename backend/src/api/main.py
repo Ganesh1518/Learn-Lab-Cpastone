@@ -19,6 +19,7 @@ from src.api.routers import (
     admin_router,
     auth_router,
     courses_router,
+    enrollments_router,
     health_router,
     learners_router,
     lessons_router,
@@ -68,6 +69,7 @@ def create_app(
     app.include_router(modules_router.router, prefix="/api/courses", tags=["modules"])
     app.include_router(lessons_router.router, prefix="/api/courses", tags=["lessons"])
     app.include_router(quizzes_router.router, prefix="/api", tags=["quizzes"])
+    app.include_router(enrollments_router.router, prefix="/api", tags=["enrollments"])
     app.include_router(health_router.router, prefix="", tags=["health"])
 
     return app

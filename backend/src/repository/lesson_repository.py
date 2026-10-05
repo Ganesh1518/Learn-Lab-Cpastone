@@ -30,10 +30,16 @@ class LessonRepository:
     async def course_has_module_with_lesson(self, course_id: uuid.UUID) -> bool:
         """Publish-readiness check (E2-S3 Notes): at least one module must have at least one
         lesson. A single query avoids N+1 lookups across a course's modules."""
+        return await self.count_by_course(course_id) > 0
+
+    async def count_by_course(self, course_id: uuid.UUID) -> int:
+        """Total lesson count across all of a course's modules — the denominator for
+        progress_percentage (E5-S1 AC3). Safe to recompute on each read: a course's lessons are
+        only editable while state=DRAFT, so the count is fixed once a course is PUBLISHED."""
         result = await self._session.execute(
             select(func.count())
             .select_from(Lesson)
             .join(Module, Lesson.module_id == Module.id)
             .where(Module.course_id == course_id)
         )
-        return result.scalar_one() > 0
+        return result.scalar_one()

@@ -1,7 +1,7 @@
 """ORM table definitions — one class per entity in specs/design/data-models.md.
 
-Group A owns User and AuditLog. Group B adds Course, Module, Lesson, Quiz, Question. Later
-groups append Enrollment, QuizAttempt, ProgressSnapshot, and LessonCompletion to this same file.
+Group A owns User and AuditLog. Group B adds Course, Module, Lesson, Quiz, Question. Group C
+adds Enrollment, LessonCompletion, and ProgressSnapshot. Later groups append QuizAttempt.
 """
 
 import uuid
@@ -165,5 +165,69 @@ class Question(Base):
     correct_answer: Mapped[str] = mapped_column(String(10), nullable=False)
     order: Mapped[int] = mapped_column(Integer, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+
+
+class Enrollment(Base):
+    """specs/design/data-models.md §7. Append-only — populated exclusively via
+    EnrollmentRepository.append(). UNIQUE(learner_id, course_id) is the DB-level guarantee
+    behind the duplicate-enrollment race (E3-S2 AC2/AC6)."""
+
+    __tablename__ = "enrollments"
+    __table_args__ = (
+        UniqueConstraint("learner_id", "course_id", name="uq_enrollments_learner_id_course_id"),
+        Index("ix_enrollments_course_id", "course_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    learner_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id"), nullable=False, index=True
+    )
+    course_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("courses.id"), nullable=False)
+    enrolled_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+
+
+class LessonCompletion(Base):
+    """specs/design/data-models.md §10. Append-only — populated exclusively via
+    LessonCompletionRepository.append(). UNIQUE(learner_id, lesson_id) backs idempotent
+    completion marking (E5-S1 AC2/AC6)."""
+
+    __tablename__ = "lesson_completions"
+    __table_args__ = (
+        UniqueConstraint(
+            "learner_id", "lesson_id", name="uq_lesson_completions_learner_id_lesson_id"
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    learner_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id"), nullable=False, index=True
+    )
+    lesson_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("lessons.id"), nullable=False)
+    completed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=_utcnow
+    )
+
+
+class ProgressSnapshot(Base):
+    """specs/design/data-models.md §9. Append-only — one new row per lesson completion event,
+    never an UPDATE of an existing row. The latest row per enrollment_id is the current
+    progress; progress_band is a derived read-time function of progress_percentage, not stored
+    (see src/service/progress_service.py)."""
+
+    __tablename__ = "progress_snapshots"
+    __table_args__ = (
+        Index("ix_progress_snapshots_enrollment_id_snapshot_at", "enrollment_id", "snapshot_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    enrollment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("enrollments.id"), nullable=False)
+    progress_percentage: Mapped[int] = mapped_column(Integer, nullable=False)
+    completed_lessons: Mapped[int] = mapped_column(Integer, nullable=False)
+    total_lessons: Mapped[int] = mapped_column(Integer, nullable=False)
+    snapshot_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=_utcnow
     )

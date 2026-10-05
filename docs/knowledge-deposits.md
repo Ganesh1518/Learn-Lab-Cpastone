@@ -4,6 +4,36 @@ Recurring patterns, mistakes, and lessons learned encoded into hooks, skills, an
 
 ---
 
+## Idempotent Append-Only Inserts: Use SAVEPOINT, Not Session Rollback (Group C)
+
+**Context:** `LessonCompletionRepository.append()` needs "insert, or return the existing row if the unique constraint already caught a duplicate" — the same idempotent-append shape Group D's quiz-attempt handling (E4-S2) will likely need too.
+
+**Mistake (would-have-been):** catching the `IntegrityError` from the duplicate insert and calling a full `session.rollback()` before reading the existing row.
+
+**Problem:** `AsyncSession.rollback()` expires every ORM object already loaded elsewhere in that request (e.g. the caller's already-fetched `enrollment`). The *next* time anything touches an expired attribute, SQLAlchemy's async ORM throws `MissingGreenlet` instead of lazy-loading cleanly — a confusing failure far from its real cause.
+
+**Solution:**
+```python
+# ✓ RIGHT
+try:
+    async with self._session.begin_nested():  # SAVEPOINT, not the whole transaction
+        self._session.add(completion)
+        await self._session.flush()
+except IntegrityError:
+    existing = await self._get_by_learner_and_lesson(learner_id=learner_id, lesson_id=lesson_id)
+    if existing is None:
+        raise  # constraint fired for some other reason — invariant violation, fail loudly
+    return existing, False
+return completion, True
+```
+`begin_nested()` opens a SAVEPOINT; only the failed insert unwinds on error, not the whole session's already-loaded state.
+
+**Also note:** the `if existing is None: raise` branch is the same "don't silently swallow an invariant violation" rule as the bare-`assert` lesson above — re-raise rather than guessing.
+
+**Revisit for:** Group D's quiz-attempt idempotency (E4-S2) almost certainly needs this exact shape — check this entry before reinventing it.
+
+---
+
 ## Login Rate Limiter — Accepted Concurrency Limitation (Group A)
 
 **Context:** Three rounds of review on `backend/src/service/auth_service.py`'s `_LoginRateLimiter`:
