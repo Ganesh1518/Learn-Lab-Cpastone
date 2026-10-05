@@ -24,6 +24,37 @@ Recurring patterns, mistakes, and lessons learned encoded into hooks, skills, an
 
 ---
 
+## Bare `assert` for Production Invariants — Recurring Across Story Groups
+
+**Mistake:** Using a bare `assert` statement to guard a production invariant (e.g. "this value can't be None because X relationship guarantees it").
+
+**Problem:**
+```python
+# ❌ WRONG
+updated = await self._repository.update_state(course_id, target_state)
+assert updated is not None  # "the course existed moments ago"
+return StateTransitionResult(course=updated, ...)
+```
+`assert` statements are stripped entirely when Python runs with `-O`/`PYTHONOPTIMIZE` (a real deployment configuration, not a hypothetical). If the invariant is ever actually violated — a genuine bug elsewhere, a race condition, a repository returning an unexpected value — the code silently continues with `updated=None` wrapped in a success-shaped result, instead of failing loudly. This turns a loud, debuggable bug into a silent, hard-to-trace one.
+
+**Solution:**
+```python
+# ✓ RIGHT
+updated = await self._repository.update_state(course_id, target_state)
+if updated is None:
+    # Invariant violation, not an expected "not found" input — fails loudly and
+    # deterministically regardless of -O/PYTHONOPTIMIZE.
+    raise CourseNotFoundException()
+return StateTransitionResult(course=updated, ...)
+```
+Use the project's existing `DomainError` subclass pattern (`src/types/errors.py`) — reuse an existing exception if one fits (e.g. `*NotFoundException`), rather than inventing a new one for every invariant check.
+
+**Why this kept recurring:** this exact anti-pattern was found and fixed once in Group A (`auth_service.py`'s `update_role`), but reappeared independently three more times in Group B (`course_state_service.py`, `quiz_service.py` ×2) — in code written by a different generator pass that didn't have this specific lesson available to it as an explicit rule, only as a buried detail in Group A's review history. One of the new instances even had a comment claiming to "mirror the auth_service.py pattern," which was true of the *old, already-fixed* version of that file — a sign that copying an existing code shape without checking whether that shape itself was still current is a real failure mode for generated code.
+
+**Enforcement going forward:** check new service-layer code for bare `assert` statements guarding anything other than test code before considering a story group done. Consider a dedicated lint rule (`ruff`'s `S101`/`flake8-bandit` assert check, or a project-specific grep in CI) if this recurs a fourth time.
+
+---
+
 ## Quiz Grading Determinism
 
 **Mistake:** Using floating-point division for quiz scores.

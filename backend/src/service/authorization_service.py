@@ -34,3 +34,19 @@ class AuthorizationService:
         """E1-S3 AC1: a learner may only access their own resources; admin may access any."""
         if actor.role != Role.ADMIN and actor.user_id != resource_owner_id:
             raise ForbiddenResourceAccessException()
+
+    @staticmethod
+    def require_role(actor: AuthenticatedActor, role: Role) -> None:
+        """E2-S1 AC-Notes: only users with the given role may perform the action (e.g. only
+        role=instructor may create courses)."""
+        if actor.role != role:
+            raise ForbiddenResourceAccessException()
+
+    @staticmethod
+    def require_strict_owner(actor: AuthenticatedActor, resource_owner_id: uuid.UUID) -> None:
+        """E2-S2/E2-S3: unlike require_self_or_admin, admin does NOT bypass this check —
+        api-contracts.md restricts module/lesson/quiz authoring and course publication to the
+        owning instructor specifically, with admin granted a separate, narrower role for
+        unpublish/archive transitions only."""
+        if actor.user_id != resource_owner_id:
+            raise ForbiddenResourceAccessException()

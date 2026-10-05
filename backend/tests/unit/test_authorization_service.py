@@ -54,3 +54,27 @@ def test_require_self_or_admin_rejects_instructor_accessing_others_resource() ->
 
     with pytest.raises(ForbiddenResourceAccessException):
         AuthorizationService.require_self_or_admin(actor, uuid.uuid4())
+
+
+def test_require_role_allows_matching_role() -> None:
+    """E2-S1 Notes: only role=instructor may create courses."""
+    AuthorizationService.require_role(_actor(Role.INSTRUCTOR), Role.INSTRUCTOR)
+
+
+@pytest.mark.parametrize("role", [Role.LEARNER, Role.ADMIN])
+def test_require_role_rejects_non_matching_role(role: Role) -> None:
+    with pytest.raises(ForbiddenResourceAccessException) as exc_info:
+        AuthorizationService.require_role(_actor(role), Role.INSTRUCTOR)
+    assert exc_info.value.code == "FORBIDDEN_RESOURCE_ACCESS"
+
+
+def test_require_strict_owner_allows_owner() -> None:
+    owner_id = uuid.uuid4()
+    AuthorizationService.require_strict_owner(_actor(Role.INSTRUCTOR, owner_id), owner_id)
+
+
+def test_require_strict_owner_rejects_admin_who_is_not_the_owner() -> None:
+    """E2-S2/E2-S3: unlike require_self_or_admin, admin does NOT bypass ownership checks for
+    module/lesson/quiz authoring or course publication."""
+    with pytest.raises(ForbiddenResourceAccessException):
+        AuthorizationService.require_strict_owner(_actor(Role.ADMIN), uuid.uuid4())

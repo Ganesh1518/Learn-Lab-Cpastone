@@ -1,69 +1,139 @@
-=== LearnLab Session 0 ===
-date: 2026-10-05T00:00:00Z
-mode: none (not yet started)
-groups_completed: []
-groups_remaining: []
-current_group: none
+=== LearnLab Session 1 ===
+date: 2026-10-05
+mode: full (resume mode — brd/spec/design already approved, starting at implementation)
+groups_completed: [A, B]
+groups_remaining: [C, D]
+current_group: none (Group C starting next)
 current_stories: []
 sprint_contract: none
-last_commit: none
-features_passing: 0 / 0
-coverage: 0%
-learned_rules: 0
+last_commit: d39c651 (group-a-foundations) — Group B commit pending on group-b-course-authoring
+features_passing: 120 / 120 (Group A + B backend)
+coverage: 94% (Group A + B backend)
+learned_rules: 2 (login rate limiter concurrency edge case; bare `assert` anti-pattern
+  recurring across story groups — see docs/knowledge-deposits.md)
 blocked_stories: none
 errors: none
-next_action: Run /brd to create Business Requirements Document
+next_action: Implement Group C (E3-S2 Enrollment, E5-S1 Progress Tracking) on a branch
+  stacked on group-b-course-authoring
+
+---
+
+## PR / Remote Status — IMPORTANT, READ BEFORE MERGING ANYTHING
+
+**No git remote is configured in this environment.** The project's own constraints
+(project-manifest.json: capstone.pr_only_merge = true) require all changes to flow
+through PR-reviewed merges, with zero direct commits to `main`, and the capstone
+rubric requires 3+ PR-driven merges as submission evidence.
+
+Per explicit user instruction (2026-10-05): do NOT perform direct merges into `main`
+to simulate PRs, and do NOT stop implementation because of the missing remote.
+
+**Current approach:** work accumulates on a stacked branch chain —
+  main (untouched, still at initial scaffold commit)
+    └─ group-a-foundations (committed: d39c651)
+         └─ group-b-course-authoring (committing now)
+              └─ group-c-* (next)
+                   └─ group-d-*
+
+`main` will stay at the scaffold commit until a real remote is connected and real
+PRs are opened against it. This is a known, explicitly-accepted gap in the capstone
+submission evidence — tracked here, not silently worked around.
+
+**Before final submission:** connect a GitHub/GitLab remote, push this branch chain,
+and open real PRs (group-a-foundations → main, then each subsequent group) to
+produce genuine PR-driven-merge evidence. Until then, the review trail recorded in
+this session (security + clean-code review per group, documented in
+docs/knowledge-deposits.md and commit messages) stands in as the equivalent review
+evidence, but it is NOT a substitute for the actual PR mechanism the rubric asks for.
 
 ---
 
 ## Pipeline Status
 
-/brd:        not started
-/spec:       not started
-/design:     not started
-/implement:  not started
-/test:       not started
+/brd:        complete — specs/brd/brd.md (approved)
+/spec:       complete — specs/stories/ (13 stories, 5 epics), features.json (79 features), dependency-graph.md
+/design:     complete — specs/design/ (8 docs + 2 schemas), specs/design/mockups/ (11 HTML mockups, validated against api-contracts.md)
+/implement:  in progress — Groups A, B done (reviewed), Group C next
+/test:       not started (Playwright E2E pending — needs frontend pages, which land with their respective story groups)
 /evaluate:   not started
-/review:     not started
-/auto:       not started
+/review:     ongoing per-group (security-reviewer + clean-code review before each group is considered done)
+/auto:       not used — proceeding manually group by group with review gates
 
 ---
 
-## Notes
+## Group Status
 
-- Project initialized with Python 3.12 + FastAPI backend, React 18 + Vite frontend
-- SQLite database (file-based, persistent)
-- pytest + Vitest for unit tests, Playwright for E2E
-- 7 harness agents + 7 project-specific agents configured
-- 6 project-specific skills, 4 commands, 5 hooks available
-- GitLab CI configured for build/test/merge workflow
-- All official plugins enabled (code-review, commit-commands, security-guidance, etc.)
-- PR-only merges required (no direct commits to main)
-- Harness workflow mandatory: Generator → Evaluator → ratchet → PR
+### Group A (Foundations) — DONE
+Stories: E1-S1 (Registration), E1-S2 (Login), E1-S3 (RBAC), E5-S3 (Audit trail)
+Branch: group-a-foundations, commit d39c651
+Tests: 67/67 passing, 93% coverage, ruff/mypy clean, 8/8 architecture tests pass
+Review: 3 rounds (security + clean-code each round) — see docs/knowledge-deposits.md
+  for the one accepted limitation (login rate limiter concurrency edge case)
+
+### Group B (Core Domain) — DONE
+Stories: E2-S1 (Create Course), E2-S2 (Modules/Lessons), E2-S3 (Course Lifecycle),
+         E3-S1 (Browse/Search Courses), E4-S1 (Create/Manage Quizzes)
+Branch: group-b-course-authoring (stacked on group-a-foundations), committing now
+Tests: 120/120 passing (67 Group A + 53 Group B), 94% coverage, ruff/mypy clean,
+  8/8 architecture tests pass
+Review: 2 rounds (security + clean-code) — found and fixed 3 bare `assert`
+  statements (same anti-pattern as Group A's round-2 fix, reappeared in new code);
+  everything else clean (no IDOR, no quiz-answer leakage, no SQL injection, no mass
+  assignment, RBAC owner/admin split correctly enforced). See docs/knowledge-deposits.md.
+Judgment calls (verified correct by coordinator against specs/design/api-contracts.md):
+  - Used error code COURSE_NOT_PUBLISHABLE (api-contracts.md, authoritative) over
+    COURSE_NOT_READY_FOR_PUBLICATION (earlier BRD draft prose)
+  - PUBLISHED transition requires owning instructor specifically (admin does NOT
+    bypass); UNPUBLISHED/ARCHIVED require admin specifically (not owner) — new
+    require_strict_owner() added alongside existing require_self_or_admin()
+  - No "my courses" list endpoint built — not in api-contracts.md; ownership enforced
+    via GET /api/courses/{id} instead
+  - Quiz-question GET endpoint allows any authenticated caller to view a PUBLISHED
+    course's questions (enrollment check deferred — enrollment doesn't exist until
+    Group C). correct_answer is never exposed regardless. Revisit when Group C lands.
+  - Frontend: skipped per dependency-graph Layer tags (API/Service only), same as
+    Group A precedent.
+
+### Group C (Learner Engagement) — NEXT
+Stories: E3-S2 (Enrollment), E5-S1 (Progress Tracking)
+Depends on: Group B (course state, enrollment target)
+Note: Group B's quiz-question auth gap (above) should be tightened once enrollment
+  exists — check for real enrollment status instead of "any authenticated caller".
+Branch: to be created from group-b-course-authoring
+
+### Group D (Advanced) — PENDING
+Stories: E4-S2 (Quiz Submission/Grading), E5-S2 (Analytics)
+Depends on: Group C
 
 ---
 
 ## AC Tracking (Target: 10/10)
 
-AC-01 (Enrollment):            [ ] not started
-AC-02 (Course Creation):       [ ] not started
-AC-03 (Content Authoring):     [ ] not started
-AC-04 (Publication):           [ ] not started
-AC-05 (Quiz Engine):           [ ] not started
-AC-06 (Multi-Attempt):         [ ] not started
-AC-07 (Progress Tracking):     [ ] not started
-AC-08 (State Machine):         [ ] not started
-AC-09 (Instructor Analytics):  [ ] not started
-AC-10 (Admin Console):         [ ] not started
+AC-01 (Enrollment):            [ ] not started      — Group C (E3-S2)
+AC-02 (Course Creation):       [x] done              — Group B (E2-S1)
+AC-03 (Content Authoring):     [x] done              — Group B (E2-S2)
+AC-04 (Publication):           [x] done              — Group B (E2-S3)
+AC-05 (Quiz Engine):           [~] partial (builder done, grading pending) — Group B (E4-S1) / Group D (E4-S2)
+AC-06 (Multi-Attempt):         [ ] not started      — Group D (E4-S2)
+AC-07 (Progress Tracking):     [ ] not started      — Group C (E5-S1)
+AC-08 (State Machine):         [x] done              — Group B (E2-S3)
+AC-09 (Instructor Analytics):  [ ] not started      — Group D (E5-S2)
+AC-10 (Admin Console):         [ ] not started      — Group D (E5-S2)
+
+(AC-01 through AC-10 map to functional stories; E1-S1/S2/S3 and E5-S3 implement
+the auth/RBAC/audit NFRs underneath all of them, not a standalone numbered AC.)
 
 ---
 
 ## Test Coverage Tracking (Target: ≥80%)
 
-Backend:  0% (0 tests)
-Frontend: 0% (0 tests)
-E2E:      0% (0 tests)
+Backend (Groups A+B): 94% (120 tests)
+Frontend: 0% (no page components yet — all stories so far are API/Service layer only)
+E2E (Playwright): 0% (pending frontend pages — none of Groups A/B required UI per
+  the dependency graph's Layer tags; first UI likely needed in Group C for
+  enrollment/progress, or deferred further — check each story's Layer field)
 
 ---
 
 Reminder: See docs/business-case.md and specs/app_spec.md for full requirements.
+See docs/knowledge-deposits.md for accumulated lessons (currently: 2 entries).

@@ -105,3 +105,84 @@ class PiiInAuditDetailsException(DomainError):
     def __init__(self, field: str) -> None:
         super().__init__(f"Audit log details must not contain PII field: {field}")
         self.field = field
+
+
+class TitleTooShortException(DomainError):
+    code = "TITLE_TOO_SHORT"
+    status_code = 400
+
+    def __init__(self, minimum_length: int) -> None:
+        super().__init__(f"Title must be at least {minimum_length} characters")
+
+
+class CourseNotFoundException(DomainError):
+    code = "COURSE_NOT_FOUND"
+    status_code = 404
+
+    def __init__(self) -> None:
+        super().__init__("Course not found")
+
+
+class ModuleNotFoundException(DomainError):
+    code = "MODULE_NOT_FOUND"
+    status_code = 404
+
+    def __init__(self) -> None:
+        super().__init__("Module not found")
+
+
+class LessonNotFoundException(DomainError):
+    code = "LESSON_NOT_FOUND"
+    status_code = 404
+
+    def __init__(self) -> None:
+        super().__init__("Lesson not found")
+
+
+class QuizNotFoundException(DomainError):
+    code = "QUIZ_NOT_FOUND"
+    status_code = 404
+
+    def __init__(self) -> None:
+        super().__init__("Quiz not found")
+
+
+class CourseNotEditableException(DomainError):
+    code = "COURSE_NOT_EDITABLE"
+    status_code = 409
+
+    def __init__(self) -> None:
+        super().__init__("Course is not editable in its current state")
+
+
+class InvalidCourseStateTransitionException(DomainError):
+    code = "INVALID_COURSE_STATE_TRANSITION"
+    status_code = 409
+
+    def __init__(self) -> None:
+        super().__init__("Requested course state transition is not valid")
+
+
+class CourseNotPublishableException(DomainError):
+    code = "COURSE_NOT_PUBLISHABLE"
+    status_code = 409
+
+    def __init__(self) -> None:
+        super().__init__("Course must have at least one module with one lesson to be published")
+
+
+class InvalidQuestionTypeException(DomainError):
+    code = "INVALID_QUESTION_TYPE"
+    status_code = 400
+
+    def __init__(self) -> None:
+        super().__init__("Question type must be MCQ or TRUE_FALSE")
+
+
+class InvalidQueryParamException(DomainError):
+    code = "INVALID_QUERY_PARAM"
+    status_code = 400
+
+    def __init__(self, param: str) -> None:
+        super().__init__(f"Invalid value for query parameter: {param}")
+        self.param = param

@@ -52,6 +52,28 @@ class AuditService:
             new_state=new_role.value,
         )
 
+    async def log_course_state_changed(
+        self,
+        *,
+        course_id: uuid.UUID,
+        actor_id: uuid.UUID,
+        old_state: str,
+        new_state: str,
+        action: str,
+        correlation_id: uuid.UUID,
+    ) -> AuditLog:
+        """E2-S3 AC6: course state transitions (published/unpublished/archived) are
+        audit-logged with old/new state."""
+        return await self._record(
+            correlation_id=correlation_id,
+            entity_type=AuditEntityType.COURSE,
+            entity_id=course_id,
+            action=action,
+            actor_id=actor_id,
+            old_state=old_state,
+            new_state=new_state,
+        )
+
     async def _record(
         self,
         *,

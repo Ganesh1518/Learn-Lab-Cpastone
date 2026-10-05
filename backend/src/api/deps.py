@@ -66,3 +66,21 @@ async def require_admin(actor: CurrentUser) -> AuthenticatedActor:
 
 
 AdminUser = Annotated[AuthenticatedActor, Depends(require_admin)]
+
+
+async def get_optional_current_user(
+    settings: SettingsDep,
+    authorization: Annotated[str | None, Header()] = None,
+) -> AuthenticatedActor | None:
+    """For endpoints that are public for PUBLISHED resources but owner/admin-gated otherwise
+    (e.g. GET /api/courses/{id}) — a missing/invalid token means "anonymous caller", not a 401,
+    since the service layer decides visibility based on resource state."""
+    if not authorization:
+        return None
+    try:
+        return await get_current_user(settings, authorization)
+    except UnauthenticatedException:
+        return None
+
+
+OptionalUser = Annotated[AuthenticatedActor | None, Depends(get_optional_current_user)]
