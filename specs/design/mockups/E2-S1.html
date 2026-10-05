@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LearnLab — Instructor Dashboard</title>
+<style>
+:root{
+  --bg:#f8fafc; --surface:#ffffff; --border:#e2e8f0; --border-strong:#cbd5e1;
+  --text:#0f172a; --text-muted:#64748b;
+  --primary:#2563eb; --primary-hover:#1d4ed8; --primary-light:#dbeafe;
+  --success:#16a34a; --success-light:#dcfce7;
+  --warning:#d97706; --warning-light:#fef3c7;
+  --danger:#dc2626; --danger-light:#fee2e2;
+  --slate-dark:#334155; --slate-dark-light:#e2e8f0;
+  --radius:8px; --shadow:0 1px 2px 0 rgb(0 0 0 / 0.06);
+  --focus:0 0 0 3px rgb(37 99 235 / 0.35);
+}
+*{box-sizing:border-box;}
+body{margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--text); font-size:15px; line-height:1.5;}
+.topbar{background:var(--surface); border-bottom:1px solid var(--border); padding:16px 24px; display:flex; align-items:center; justify-content:space-between;}
+.brand{font-weight:700; font-size:18px;}
+.user-chip{font-size:13px; color:var(--text-muted); display:flex; align-items:center; gap:8px;}
+.role-badge{background:var(--primary-light); color:var(--primary-hover); font-size:11px; font-weight:700; text-transform:uppercase; padding:2px 8px; border-radius:999px;}
+.container{max-width:1200px; margin:0 auto; padding:28px 24px 60px;}
+.page-head{display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:24px; gap:16px; flex-wrap:wrap;}
+h1{margin:0 0 4px; font-size:24px; font-weight:700;}
+.subtitle{color:var(--text-muted); font-size:14px; margin:0;}
+.btn{display:inline-flex; align-items:center; gap:6px; border:1px solid transparent; border-radius:var(--radius); padding:9px 16px; font-size:14px; font-weight:600; cursor:pointer; background:var(--primary); color:#fff;}
+.btn:hover{background:var(--primary-hover);}
+.btn:focus-visible{outline:none; box-shadow:var(--focus);}
+.btn.secondary{background:var(--surface); color:var(--text); border-color:var(--border-strong);}
+.btn.secondary:hover{background:var(--bg);}
+.grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:16px;}
+.card{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:18px; box-shadow:var(--shadow);}
+.course-card h2{font-size:16px; margin:0 0 6px;}
+.meta-row{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:8px 0;}
+.badge{display:inline-flex; align-items:center; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:600;}
+.badge.draft{background:var(--slate-dark-light); color:var(--slate-dark);}
+.badge.published{background:var(--success-light); color:var(--success);}
+.badge.unpublished{background:var(--warning-light); color:#92400e;}
+.badge.archived{background:#e2e8f0; color:#64748b;}
+.pill{font-size:12px; color:var(--text-muted); background:var(--bg); border:1px solid var(--border); padding:2px 8px; border-radius:6px;}
+.desc{color:var(--text-muted); font-size:13px; margin:6px 0 12px;}
+.card-actions{display:flex; gap:8px; margin-top:10px;}
+.card-actions a{font-size:13px; color:var(--primary); text-decoration:none; font-weight:600;}
+.card-actions a:focus-visible{outline:none; box-shadow:var(--focus); border-radius:4px;}
+.empty{text-align:center; padding:60px 20px; color:var(--text-muted);}
+.empty h2{color:var(--text); font-size:18px;}
+
+/* Modal / create form */
+.modal-overlay{position:fixed; inset:0; background:rgb(15 23 42 / 0.5); display:flex; align-items:center; justify-content:center; padding:24px; z-index:10;}
+.modal{background:var(--surface); border-radius:12px; padding:28px; max-width:480px; width:100%; box-shadow:0 10px 30px rgb(0 0 0/0.2);}
+.modal h2{margin:0 0 4px; font-size:18px;}
+.modal .subtitle{margin-bottom:20px;}
+label{display:block; font-size:13px; font-weight:500; margin-bottom:4px;}
+.field{margin-bottom:16px;}
+input,select,textarea{width:100%; padding:9px 12px; border:1px solid var(--border-strong); border-radius:var(--radius); font-size:14px; background:#fff; color:var(--text); font-family:inherit;}
+textarea{resize:vertical; min-height:80px;}
+input:focus,select:focus,textarea:focus{outline:none; box-shadow:var(--focus); border-color:var(--primary);}
+.error-text{color:var(--danger); font-size:13px; margin-top:4px;}
+.modal-actions{display:flex; justify-content:flex-end; gap:8px; margin-top:20px;}
+[hidden]{display:none !important;}
+.toggle-row{text-align:center; margin:30px 0 0;}
+.toggle-row button{font-size:12px; color:var(--text-muted); background:none; border:1px solid var(--border-strong); border-radius:6px; padding:6px 10px; cursor:pointer;}
+.toggle-row button:focus-visible{outline:none; box-shadow:var(--focus);}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">LearnLab</div>
+  <div class="user-chip">Ada Lovelace &middot; <span class="role-badge">Instructor</span></div>
+</header>
+
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1>My Courses</h1>
+      <p class="subtitle">Manage your courses, modules, lessons, and quizzes.</p>
+    </div>
+    <button class="btn" id="open-create" title="POST /api/courses" data-api="POST /api/courses">+ New Course</button>
+  </div>
+
+  <section class="grid" id="course-grid" aria-label="Your courses">
+    <article class="card course-card">
+      <div class="meta-row"><span class="badge draft">DRAFT</span><span class="pill">programming</span><span class="pill">beginner</span></div>
+      <h2>Intro to Python</h2>
+      <p class="desc">Learn Python basics: variables, loops, and functions.</p>
+      <div class="card-actions">
+        <a href="#" title="Manage modules & lessons (E2-S2)">Manage content</a>
+        <a href="#" title="Lifecycle controls (E2-S3)">Publish &amp; lifecycle</a>
+      </div>
+    </article>
+
+    <article class="card course-card">
+      <div class="meta-row"><span class="badge published">PUBLISHED</span><span class="pill">programming</span><span class="pill">intermediate</span></div>
+      <h2>Data Structures Deep Dive</h2>
+      <p class="desc">Arrays, linked lists, trees, and graphs with practice quizzes.</p>
+      <div class="card-actions">
+        <a href="#" title="GET /api/courses/{course_id}/learners">View learners</a>
+        <a href="#" title="GET /api/courses/{course_id}/analytics">Analytics</a>
+      </div>
+    </article>
+
+    <article class="card course-card">
+      <div class="meta-row"><span class="badge unpublished">UNPUBLISHED</span><span class="pill">design</span><span class="pill">advanced</span></div>
+      <h2>Advanced UI Systems</h2>
+      <p class="desc">Design tokens, component architecture, and accessibility.</p>
+      <div class="card-actions">
+        <a href="#" title="Lifecycle controls (E2-S3)">Lifecycle</a>
+      </div>
+    </article>
+
+    <article class="card course-card">
+      <div class="meta-row"><span class="badge archived">ARCHIVED</span><span class="pill">programming</span><span class="pill">beginner</span></div>
+      <h2>Legacy JavaScript Basics</h2>
+      <p class="desc">Retired course, kept for historical learner records.</p>
+      <div class="card-actions">
+        <a href="#" title="GET /api/courses/{course_id}/analytics">Analytics</a>
+      </div>
+    </article>
+  </section>
+
+  <section class="empty" id="empty-state" hidden>
+    <h2>No courses yet</h2>
+    <p>Create your first course to start building modules, lessons, and quizzes.</p>
+    <button class="btn" style="margin-top:12px;" title="POST /api/courses">+ New Course</button>
+  </section>
+
+  <div class="toggle-row">
+    <button type="button" id="toggle-empty">Toggle empty state</button>
+  </div>
+</main>
+
+<!-- Create course modal -->
+<div class="modal-overlay" id="create-modal" hidden role="dialog" aria-modal="true" aria-labelledby="create-heading">
+  <div class="modal">
+    <h2 id="create-heading">Create a new course</h2>
+    <p class="subtitle">New courses start in <strong>DRAFT</strong> state.</p>
+    <form id="create-form" novalidate>
+      <div class="field">
+        <label for="title">Title</label>
+        <input type="text" id="title" name="title" placeholder="e.g. Intro to Python" aria-describedby="title-error">
+        <p class="error-text" id="title-error" role="alert" hidden data-code="TITLE_TOO_SHORT">Title must be at least 3 characters.</p>
+      </div>
+      <div class="field">
+        <label for="description">Description</label>
+        <textarea id="description" name="description" placeholder="What will learners get out of this course?"></textarea>
+      </div>
+      <div class="field">
+        <label for="category">Category</label>
+        <input type="text" id="category" name="category" placeholder="e.g. programming">
+      </div>
+      <div class="field">
+        <label for="difficulty">Difficulty</label>
+        <select id="difficulty" name="difficulty">
+          <option value="beginner" selected>Beginner</option>
+          <option value="intermediate">Intermediate</option>
+          <option value="advanced">Advanced</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn secondary" id="cancel-create">Cancel</button>
+        <button type="submit" class="btn" title="POST /api/courses" data-api="POST /api/courses">Create course</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+const modal = document.getElementById('create-modal');
+document.getElementById('open-create').addEventListener('click', () => { modal.hidden = false; document.getElementById('title').focus(); });
+document.getElementById('cancel-create').addEventListener('click', () => { modal.hidden = true; });
+document.getElementById('create-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const title = document.getElementById('title').value.trim();
+  const err = document.getElementById('title-error');
+  if (title.length < 3) { err.hidden = false; document.getElementById('title').setAttribute('aria-invalid','true'); return; }
+  err.hidden = true;
+  modal.hidden = true;
+});
+
+const grid = document.getElementById('course-grid');
+const empty = document.getElementById('empty-state');
+document.getElementById('toggle-empty').addEventListener('click', () => {
+  grid.hidden = !grid.hidden;
+  empty.hidden = !empty.hidden;
+});
+</script>
+</body>
+</html>

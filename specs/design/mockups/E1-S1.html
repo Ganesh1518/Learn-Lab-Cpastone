@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LearnLab — Register</title>
+<style>
+:root{
+  --bg:#f8fafc; --surface:#ffffff; --border:#e2e8f0; --border-strong:#cbd5e1;
+  --text:#0f172a; --text-muted:#64748b;
+  --primary:#2563eb; --primary-hover:#1d4ed8; --primary-light:#dbeafe;
+  --success:#16a34a; --success-light:#dcfce7;
+  --danger:#dc2626; --danger-light:#fee2e2;
+  --radius:8px; --shadow:0 1px 2px 0 rgb(0 0 0 / 0.06);
+  --focus:0 0 0 3px rgb(37 99 235 / 0.35);
+}
+*{box-sizing:border-box;}
+body{margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--text); font-size:15px; line-height:1.5;}
+.wrap{min-height:100vh; display:flex; align-items:center; justify-content:center; padding:40px 16px;}
+.card{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:32px; box-shadow:var(--shadow); width:100%; max-width:420px;}
+.brand{font-weight:700; font-size:20px; margin-bottom:4px;}
+.subtitle{color:var(--text-muted); font-size:14px; margin-bottom:24px;}
+h1{margin:0 0 2px; font-size:20px; font-weight:700;}
+label{display:block; font-size:13px; font-weight:500; margin-bottom:4px;}
+.field{margin-bottom:18px;}
+input{width:100%; padding:10px 12px; border:1px solid var(--border-strong); border-radius:var(--radius); font-size:14px; background:#fff; color:var(--text); font-family:inherit;}
+input:focus{outline:none; box-shadow:var(--focus); border-color:var(--primary);}
+input[aria-invalid="true"]{border-color:var(--danger);}
+.hint{font-size:12px; color:var(--text-muted); margin-top:4px;}
+.error-text{color:var(--danger); font-size:13px; margin-top:6px; display:flex; gap:6px; align-items:flex-start;}
+.error-text svg{flex-shrink:0; margin-top:1px;}
+.btn{width:100%; display:inline-flex; align-items:center; justify-content:center; gap:6px; border:1px solid transparent; border-radius:var(--radius); padding:10px 16px; font-size:14px; font-weight:600; cursor:pointer; background:var(--primary); color:#fff; transition:background .15s;}
+.btn:hover{background:var(--primary-hover);}
+.btn:focus-visible{outline:none; box-shadow:var(--focus);}
+.btn.secondary{background:var(--surface); color:var(--text); border-color:var(--border-strong); margin-top:12px;}
+.btn.secondary:hover{background:var(--bg);}
+.footer-link{text-align:center; margin-top:20px; font-size:14px; color:var(--text-muted);}
+.footer-link a{color:var(--primary); text-decoration:none;}
+.footer-link a:focus-visible{outline:none; box-shadow:var(--focus); border-radius:4px;}
+.api-tag{display:inline-block; margin-top:2px; font-size:11px; font-family:ui-monospace,Menlo,Consolas,monospace; color:#7c3aed; background:#f3e8ff; padding:1px 6px; border-radius:4px;}
+.banner{display:flex; gap:10px; align-items:flex-start; padding:12px 14px; border-radius:var(--radius); margin-bottom:20px; font-size:13px;}
+.banner.success{background:var(--success-light); color:#15803d; border:1px solid #bbf7d0;}
+.toggle-row{text-align:center; margin-top:28px; padding-top:16px; border-top:1px dashed var(--border-strong);}
+.toggle-row button{font-size:12px; color:var(--text-muted); background:none; border:1px solid var(--border-strong); border-radius:6px; padding:6px 10px; cursor:pointer;}
+.toggle-row button:focus-visible{outline:none; box-shadow:var(--focus);}
+.scenario-label{font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--text-muted); margin-bottom:10px;}
+[hidden]{display:none !important;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <main class="card">
+    <div class="brand">LearnLab</div>
+    <h1 id="form-heading">Create your account</h1>
+    <p class="subtitle">Register to start learning or teaching.</p>
+
+    <!-- Happy path / default validation state -->
+    <form id="register-form" novalidate aria-labelledby="form-heading">
+      <div class="field">
+        <label for="name">Full name</label>
+        <input type="text" id="name" name="name" autocomplete="name" value="Priya Nair">
+      </div>
+
+      <div class="field">
+        <label for="email">Email address</label>
+        <input type="email" id="email" name="email" autocomplete="email" value="priya@example.com"
+               aria-describedby="email-error" data-scenario="duplicate">
+        <p class="error-text" id="email-error" role="alert" hidden>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span data-code="DUPLICATE_EMAIL">An account with this email already exists.</span>
+        </p>
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" autocomplete="new-password" value="hunter2x"
+               aria-describedby="password-hint password-error">
+        <p class="hint" id="password-hint">Minimum 8 characters.</p>
+        <p class="error-text" id="password-error" role="alert" hidden>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span data-code="PASSWORD_TOO_SHORT">Password must be at least 8 characters.</span>
+        </p>
+      </div>
+
+      <button type="submit" class="btn" title="POST /api/auth/register" data-api="POST /api/auth/register">
+        Create account
+      </button>
+    </form>
+
+    <!-- Error state block (toggled in via JS for demo; represents INVALID_EMAIL_FORMAT / DUPLICATE_EMAIL / PASSWORD_TOO_SHORT / MISSING_FIELD responses) -->
+    <div class="banner" style="background:var(--danger-light); color:#b91c1c; border:1px solid #fecaca;" id="server-error-banner" hidden role="alert">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <span id="server-error-text">Registration failed.</span>
+    </div>
+
+    <p class="footer-link">Already have an account? <a href="#" title="Navigate to login screen (E1-S2)">Log in</a></p>
+
+    <div class="toggle-row">
+      <p class="scenario-label">Mockup controls (not part of real UI)</p>
+      <button type="button" id="scenario-toggle">Show validation error states</button>
+    </div>
+  </main>
+</div>
+
+<script>
+// Demo-only toggle to illustrate error states required by the story; not production logic.
+const toggleBtn = document.getElementById('scenario-toggle');
+const emailInput = document.getElementById('email');
+const passwordInput = document.getElementById('password');
+const emailError = document.getElementById('email-error');
+const passwordError = document.getElementById('password-error');
+let errorsShown = false;
+
+toggleBtn.addEventListener('click', () => {
+  errorsShown = !errorsShown;
+  if (errorsShown) {
+    emailInput.setAttribute('aria-invalid', 'true');
+    passwordInput.setAttribute('aria-invalid', 'true');
+    passwordInput.value = 'short1';
+    emailError.hidden = false;
+    passwordError.hidden = false;
+    toggleBtn.textContent = 'Show happy path';
+  } else {
+    emailInput.removeAttribute('aria-invalid');
+    passwordInput.removeAttribute('aria-invalid');
+    passwordInput.value = 'hunter2x';
+    emailError.hidden = true;
+    passwordError.hidden = true;
+    toggleBtn.textContent = 'Show validation error states';
+  }
+});
+
+document.getElementById('register-form').addEventListener('submit', (e) => e.preventDefault());
+</script>
+</body>
+</html>

@@ -1,0 +1,186 @@
+stages:
+  - lint
+  - typecheck
+  - test
+  - build
+  - coverage
+
+variables:
+  PYTHON_VERSION: "3.12"
+  NODE_VERSION: "18"
+
+# Backend Lint
+backend_lint:
+  stage: lint
+  image: python:3.12
+  before_script:
+    - pip install uv
+    - cd backend && uv sync --frozen
+  script:
+    - uv run ruff check --diff .
+  only:
+    - merge_requests
+    - main
+
+# Frontend Lint
+frontend_lint:
+  stage: lint
+  image: node:18
+  before_script:
+    - cd frontend && npm ci
+  script:
+    - npm run lint
+  only:
+    - merge_requests
+    - main
+
+# Backend Type-Check
+backend_typecheck:
+  stage: typecheck
+  image: python:3.12
+  before_script:
+    - pip install uv
+    - cd backend && uv sync --frozen
+  script:
+    - uv run mypy src/ --strict
+  only:
+    - merge_requests
+    - main
+
+# Frontend Type-Check
+frontend_typecheck:
+  stage: typecheck
+  image: node:18
+  before_script:
+    - cd frontend && npm ci
+  script:
+    - npm run typecheck
+  only:
+    - merge_requests
+    - main
+
+# Backend Unit Tests
+backend_test:
+  stage: test
+  image: python:3.12
+  before_script:
+    - pip install uv
+    - cd backend && uv sync --frozen
+  script:
+    - uv run pytest -x -v --cov=src --cov-report=term --cov-report=html:htmlcov
+  artifacts:
+    paths:
+      - backend/htmlcov/
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: backend/coverage.xml
+    expire_in: 30 days
+  coverage: '/TOTAL.*\s+(\d+%)$/'
+  only:
+    - merge_requests
+    - main
+
+# Backend Architecture Tests
+backend_arch_test:
+  stage: test
+  image: python:3.12
+  before_script:
+    - pip install uv
+    - cd backend && uv sync --frozen
+  script:
+    - uv run import-linter check
+  only:
+    - merge_requests
+    - main
+
+# Frontend Unit Tests
+frontend_test:
+  stage: test
+  image: node:18
+  before_script:
+    - cd frontend && npm ci
+  script:
+    - npm test -- --run --coverage
+  artifacts:
+    paths:
+      - frontend/coverage/
+    expire_in: 30 days
+  only:
+    - merge_requests
+    - main
+
+# Build Docker Images (when backend + frontend ready)
+build_backend_image:
+  stage: build
+  image: docker:20.10
+  services:
+    - docker:20.10-dind
+  script:
+    - docker build -t learnlab-backend:latest ./backend
+    - docker tag learnlab-backend:latest $CI_REGISTRY_IMAGE/backend:latest
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - docker push $CI_REGISTRY_IMAGE/backend:latest
+  only:
+    - main
+  when: manual
+
+build_frontend_image:
+  stage: build
+  image: docker:20.10
+  services:
+    - docker:20.10-dind
+  script:
+    - docker build -t learnlab-frontend:latest ./frontend
+    - docker tag learnlab-frontend:latest $CI_REGISTRY_IMAGE/frontend:latest
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - docker push $CI_REGISTRY_IMAGE/frontend:latest
+  only:
+    - main
+  when: manual
+
+# Coverage Report
+pages:
+  stage: coverage
+  script:
+    - mkdir -p public
+    - cp -r backend/htmlcov/* public/backend/ || true
+    - cp -r frontend/coverage/* public/frontend/ || true
+    - echo "Coverage reports available at: $CI_PAGES_URL"
+  artifacts:
+    paths:
+      - public
+  only:
+    - main
+
+# Security: Detect Secrets
+detect_secrets:
+  stage: lint
+  image: python:3.12
+  before_script:
+    - pip install detect-secrets
+  script:
+    - detect-secrets scan --baseline .secrets.baseline || true
+  only:
+    - merge_requests
+    - main
+
+# Append-only Migration Check (when migrations exist)
+migration_check:
+  stage: test
+  image: python:3.12
+  before_script:
+    - pip install uv
+    - cd backend && uv sync --frozen
+  script:
+    - echo "Checking migrations are append-only..."
+    - find . -name "*.py" -path "*/migrations/*" | while read f; do
+        if grep -q "^def downgrade" "$f"; then
+          echo "ERROR: Downgrade migrations not allowed in $f";
+          exit 1;
+        fi;
+      done
+  only:
+    - merge_requests
+    - main
+  allow_failure: true

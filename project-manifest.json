@@ -1,0 +1,172 @@
+{
+  "name": "LearnLab",
+  "description": "Lightweight Learning Management System enabling instructors to author and publish courses; learners to browse, enroll, and track progress; admins to manage the catalog and monitor engagement.",
+  "version": "0.1.0",
+  "domain": "EdTech — Online Learning",
+  "business_case_id": "BC-AINE-011",
+  "stack": {
+    "backend": {
+      "language": "python",
+      "version": "3.12",
+      "framework": "fastapi",
+      "package_manager": "uv",
+      "linter": "ruff",
+      "typechecker": "mypy",
+      "test_runner": "pytest"
+    },
+    "frontend": {
+      "language": "typescript",
+      "framework": "react",
+      "version": "18",
+      "build_tool": "vite",
+      "package_manager": "npm",
+      "linter": "eslint",
+      "typechecker": "tsc",
+      "test_runner": "vitest",
+      "styling": "tailwind"
+    },
+    "database": {
+      "primary": "sqlite",
+      "persistence": "file-based"
+    }
+  },
+  "evaluation": {
+    "api_base_url": "http://localhost:8000",
+    "ui_base_url": "http://localhost:3000",
+    "health_check": {
+      "url": "http://localhost:8000/health",
+      "retries": 5,
+      "backoff_seconds": 2
+    },
+    "design_score_threshold": 7,
+    "design_max_iterations": 10,
+    "test_corpus_dir": "e2e"
+  },
+  "execution": {
+    "default_mode": "full",
+    "max_self_heal_attempts": 3,
+    "max_auto_iterations": 50,
+    "coverage_threshold": 80,
+    "session_chaining": true,
+    "agent_team_size": "auto",
+    "teammate_model": "sonnet"
+  },
+  "capstone": {
+    "business_case_id": "BC-AINE-011",
+    "product": "LearnLab",
+    "no_hand_coding": true,
+    "spec_is_truth": true,
+    "pr_only_merge": true,
+    "required_playwright_mcp": true,
+    "minimum_generated_code_lines": 3000,
+    "minimum_unit_tests": 20,
+    "minimum_architecture_tests": 3,
+    "minimum_project_agents": 7,
+    "minimum_project_skills": 6,
+    "minimum_project_commands": 4,
+    "minimum_project_hooks": 5,
+    "minimum_pr_merges": 3,
+    "required_acceptance_criteria": [
+      "AC-01",
+      "AC-02",
+      "AC-03",
+      "AC-04",
+      "AC-05",
+      "AC-06",
+      "AC-07",
+      "AC-08",
+      "AC-09",
+      "AC-10"
+    ],
+    "required_nfr": [
+      "NFR-01",
+      "NFR-02",
+      "NFR-03",
+      "NFR-04",
+      "NFR-05",
+      "NFR-06",
+      "NFR-07",
+      "NFR-08"
+    ],
+    "required_course_states": [
+      "DRAFT",
+      "PUBLISHED",
+      "UNPUBLISHED",
+      "ARCHIVED"
+    ]
+  },
+  "interview": {
+    "profile": "LearnLab Capstone (BC-AINE-011)",
+    "product_name": "LearnLab",
+    "product_description": "Lightweight Learning Management System enabling instructors to author and publish courses; learners to browse, enroll, and track progress; admins to manage the catalog and monitor engagement.",
+    "domain": "EdTech — Online Learning",
+    "backend_stack": "Python 3.12 + FastAPI + uv + pyproject.toml",
+    "frontend_stack": "React 18 + Vite + npm + Tailwind CSS",
+    "database": "SQLite (persistent file-based)",
+    "build_tooling": "uv (backend), npm (frontend)",
+    "test_stack": "pytest (Python) + Vitest (React) + import-linter + Playwright",
+    "deployment_mode": "Local development servers (backend:8000, frontend:3000)",
+    "ai_native_constraints": [
+      "no_hand_coding: true",
+      "pr_only_merge: true",
+      "harness_workflow: true",
+      "playwright_mcp: true"
+    ],
+    "project_agents": [
+      "quiz-grader-agent",
+      "progress-tracker-agent",
+      "course-publisher-agent",
+      "enrollment-manager-agent",
+      "state-machine-validator-agent",
+      "architect-author-agent",
+      "test-engineer-agent"
+    ],
+    "project_skills": [
+      "quiz-grader",
+      "progress-aggregator",
+      "course-state-validator",
+      "enrollment-deduper",
+      "spec-to-test-generator",
+      "architect-author"
+    ],
+    "project_commands": [
+      "/check-ac",
+      "/validate-course-state",
+      "/audit-roles",
+      "/capstone-audit"
+    ],
+    "project_hooks": [
+      "role-boundary-check",
+      "attempt-immutability-check",
+      "course-publish-gate",
+      "append-only-migration-check",
+      "pii-log-check"
+    ],
+    "ci_provider": "GitLab CI (.gitlab-ci.yml)",
+    "plugins": [
+      "code-review",
+      "commit-commands",
+      "security-guidance",
+      "pr-review-toolkit",
+      "frontend-design",
+      "context7",
+      "code-simplifier"
+    ]
+  },
+  "verification": {
+    "mode": "local",
+    "health_check": {
+      "url": "http://localhost:8000/health",
+      "retries": 5,
+      "backoff_seconds": 2
+    },
+    "local": {
+      "backend_url": "http://localhost:8000",
+      "frontend_url": "http://localhost:3000",
+      "start_commands": [
+        "cd backend && uv run uvicorn src.main:app --reload --host 0.0.0.0 --port 8000",
+        "cd frontend && npm run dev -- --host 0.0.0.0 --port 3000"
+      ]
+    }
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "profile": "LearnLab Consumer-Facing LMS",
+  "description": "Learner-facing UI emphasizes usability, clarity, and responsive design. Instructor workbench and admin console prioritize functionality.",
+  "scoring": {
+    "weights": {
+      "design_quality": 1.5,
+      "originality": 1.5,
+      "craft": 1.5,
+      "functionality": 1.0
+    },
+    "threshold": 8.0,
+    "per_criterion_minimum": 5.0
+  },
+  "iteration": {
+    "max_iterations": 10,
+    "plateau_window": 3,
+    "plateau_delta": 0.3,
+    "pivot_after_plateau": true
+  },
+  "criteria": {
+    "design_quality": {
+      "description": "Visual clarity, typography, spacing, color harmony. Does the UI feel polished and intentional?",
+      "scale": "0-10",
+      "pass_threshold": 5.0
+    },
+    "originality": {
+      "description": "Unique design direction; avoids generic templates. Does it stand out from standard LMS UIs?",
+      "scale": "0-10",
+      "pass_threshold": 5.0
+    },
+    "craft": {
+      "description": "Attention to detail: hover states, transitions, responsive behavior, accessibility.",
+      "scale": "0-10",
+      "pass_threshold": 5.0
+    },
+    "functionality": {
+      "description": "Features work as intended; no broken flows; forms validate; data displays correctly.",
+      "scale": "0-10",
+      "pass_threshold": 5.0
+    }
+  },
+  "component_scoring": {
+    "learner_dashboard": {
+      "weight": 2.0,
+      "description": "Progress tracking, enrolled courses, quiz scores. Critical for learner experience."
+    },
+    "course_browser": {
+      "weight": 2.0,
+      "description": "Course discovery, filtering, enrollment flow. Primary learner entry point."
+    },
+    "quiz_interface": {
+      "weight": 1.5,
+      "description": "Question display, answer selection, score feedback. Core learning interaction."
+    },
+    "instructor_workbench": {
+      "weight": 1.0,
+      "description": "Course authoring, module/lesson management. Instructor tool; lower aesthetic weight."
+    },
+    "admin_console": {
+      "weight": 0.5,
+      "description": "Analytics, course management. Admin tool; functionality prioritized over design."
+    }
+  },
+  "design_critic_config": {
+    "max_iterations": 10,
+    "auto_pivot_after_plateau": true,
+    "pivot_strategy": "Ask user for direction if plateau detected",
+    "screenshot_capture": {
+      "viewport_widths": [375, 768, 1024, 1440],
+      "capture_pages": [
+        "/courses",
+        "/dashboard",
+        "/course/:id",
+        "/quiz/:quizId"
+      ]
+    },
+    "accessibility_checks": [
+      "WCAG 2.1 AA contrast",
+      "Keyboard navigation",
+      "Screen reader compatibility",
+      "Focus indicators"
+    ]
+  }
+}

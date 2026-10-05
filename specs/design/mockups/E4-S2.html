@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LearnLab — Take Quiz</title>
+<style>
+:root{
+  --bg:#f8fafc; --surface:#ffffff; --border:#e2e8f0; --border-strong:#cbd5e1;
+  --text:#0f172a; --text-muted:#64748b;
+  --primary:#2563eb; --primary-hover:#1d4ed8; --primary-light:#dbeafe;
+  --success:#16a34a; --success-light:#dcfce7;
+  --danger:#dc2626; --danger-light:#fee2e2;
+  --radius:8px; --shadow:0 1px 2px 0 rgb(0 0 0 / 0.06);
+  --focus:0 0 0 3px rgb(37 99 235 / 0.35);
+}
+*{box-sizing:border-box;}
+body{margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--text); font-size:15px; line-height:1.5;}
+.topbar{background:var(--surface); border-bottom:1px solid var(--border); padding:16px 24px; display:flex; align-items:center; justify-content:space-between;}
+.brand{font-weight:700; font-size:18px;}
+.breadcrumb{font-size:13px; color:var(--text-muted);}
+.breadcrumb a{color:var(--primary); text-decoration:none;}
+.container{max-width:760px; margin:0 auto; padding:28px 24px 60px;}
+h1{margin:0 0 4px; font-size:22px; font-weight:700;}
+.subtitle{color:var(--text-muted); font-size:14px; margin:4px 0 22px;}
+.score-banner{background:var(--success-light); border:1px solid #bbf7d0; border-radius:12px; padding:20px; margin-bottom:22px; display:flex; align-items:center; gap:18px;}
+.score-circle{width:68px; height:68px; border-radius:50%; background:var(--success); color:#fff; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:700; flex-shrink:0;}
+.score-text h2{margin:0 0 2px; font-size:16px; color:#15803d;}
+.score-text p{margin:0; font-size:13px; color:#166534;}
+.question-card{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:20px; box-shadow:var(--shadow); margin-bottom:16px;}
+.q-head{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:12px;}
+.q-head h2{font-size:15px; margin:0;}
+.q-num{color:var(--text-muted); font-weight:400;}
+.options{display:flex; flex-direction:column; gap:8px;}
+.option{display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--border-strong); border-radius:8px; cursor:pointer;}
+.option:hover{background:var(--bg);}
+.option input{width:auto;}
+.option.correct-reveal{border-color:#86efac; background:var(--success-light);}
+.option.incorrect-reveal{border-color:#fca5a5; background:var(--danger-light);}
+.result-tag{margin-left:auto; font-size:12px; font-weight:700;}
+.result-tag.correct{color:var(--success);}
+.result-tag.incorrect{color:var(--danger);}
+.submit-bar{display:flex; justify-content:flex-end; margin:24px 0;}
+.btn{display:inline-flex; align-items:center; gap:6px; border:1px solid transparent; border-radius:var(--radius); padding:10px 20px; font-size:14px; font-weight:600; cursor:pointer; background:var(--primary); color:#fff;}
+.btn:hover{background:var(--primary-hover);}
+.btn:focus-visible{outline:none; box-shadow:var(--focus);}
+.btn:disabled{opacity:.5; cursor:not-allowed;}
+.btn.secondary{background:var(--surface); color:var(--text); border-color:var(--border-strong);}
+.attempts{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:18px 20px; box-shadow:var(--shadow); margin-top:30px;}
+.attempts h3{font-size:14px; margin:0 0 10px;}
+.attempt-row{display:flex; justify-content:space-between; font-size:13px; padding:7px 0; border-bottom:1px solid var(--border);}
+.attempt-row:last-child{border-bottom:none;}
+.attempt-score{font-weight:700;}
+[hidden]{display:none !important;}
+.toggle-row{text-align:center; margin-top:30px;}
+.toggle-row button{font-size:12px; color:var(--text-muted); background:none; border:1px solid var(--border-strong); border-radius:6px; padding:6px 10px; cursor:pointer;}
+.toggle-row button:focus-visible{outline:none; box-shadow:var(--focus);}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">LearnLab</div>
+  <div class="breadcrumb"><a href="#">Intro to Python</a> / Your First Script / Quiz</div>
+</header>
+
+<main class="container">
+  <h1>Python Basics Check</h1>
+  <p class="subtitle">Answer all questions, then submit. Your score appears immediately after submission — not before.</p>
+
+  <!-- Pre-submission state -->
+  <form id="quiz-form">
+    <div class="question-card">
+      <div class="q-head"><h2><span class="q-num">1.</span> Which keyword defines a function?</h2></div>
+      <div class="options" role="radiogroup" aria-label="Question 1 options">
+        <label class="option"><input type="radio" name="q1" value="A" checked> A. def</label>
+        <label class="option"><input type="radio" name="q1" value="B"> B. func</label>
+        <label class="option"><input type="radio" name="q1" value="C"> C. lambda</label>
+        <label class="option"><input type="radio" name="q1" value="D"> D. fn</label>
+      </div>
+    </div>
+
+    <div class="question-card">
+      <div class="q-head"><h2><span class="q-num">2.</span> Python is a statically typed language.</h2></div>
+      <div class="options" role="radiogroup" aria-label="Question 2 options">
+        <label class="option"><input type="radio" name="q2" value="true"> True</label>
+        <label class="option"><input type="radio" name="q2" value="false" checked> False</label>
+      </div>
+    </div>
+
+    <div class="submit-bar">
+      <button type="submit" class="btn" id="submit-btn" title="POST /api/quizzes/{quiz_id}/attempts {answers}" data-api="POST /api/quizzes/{quiz_id}/attempts">Submit quiz</button>
+    </div>
+  </form>
+
+  <!-- Post-submission reveal state (hidden until "submit" demo toggle) -->
+  <div id="post-submission" hidden>
+    <div class="score-banner">
+      <div class="score-circle">100%</div>
+      <div class="score-text">
+        <h2>Great work!</h2>
+        <p>You scored 100% (2 of 2 correct) &middot; <span data-code="score">score: 100</span></p>
+      </div>
+    </div>
+
+    <div class="question-card">
+      <div class="q-head"><h2><span class="q-num">1.</span> Which keyword defines a function?</h2></div>
+      <div class="options">
+        <div class="option correct-reveal">A. def <span class="result-tag correct">Your answer &middot; Correct</span></div>
+        <div class="option">B. func</div>
+        <div class="option">C. lambda</div>
+        <div class="option">D. fn</div>
+      </div>
+    </div>
+
+    <div class="question-card">
+      <div class="q-head"><h2><span class="q-num">2.</span> Python is a statically typed language.</h2></div>
+      <div class="options">
+        <div class="option">True</div>
+        <div class="option correct-reveal">False <span class="result-tag correct">Your answer &middot; Correct</span></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="attempts" aria-label="Past attempts">
+    <h3>Your past attempts <span style="color:var(--text-muted); font-weight:400;" title="GET /api/quizzes/{quiz_id}/attempts" data-api="GET /api/quizzes/{quiz_id}/attempts"></span></h3>
+    <div class="attempt-row"><span>2026-09-28 14:12 UTC</span><span class="attempt-score">70%</span></div>
+    <div class="attempt-row"><span>2026-09-20 09:05 UTC</span><span class="attempt-score">40%</span></div>
+  </section>
+
+  <div class="toggle-row">
+    <button type="button" id="demo-submit">Simulate submission (reveal score)</button>
+    <button type="button" id="demo-reset">Reset to pre-submission</button>
+  </div>
+</main>
+
+<script>
+document.getElementById('quiz-form').addEventListener('submit', (e) => { e.preventDefault(); showResult(); });
+document.getElementById('demo-submit').addEventListener('click', showResult);
+document.getElementById('demo-reset').addEventListener('click', () => {
+  document.getElementById('quiz-form').hidden = false;
+  document.getElementById('post-submission').hidden = true;
+});
+function showResult() {
+  document.getElementById('quiz-form').hidden = true;
+  document.getElementById('post-submission').hidden = false;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LearnLab — Manage Modules & Lessons</title>
+<style>
+:root{
+  --bg:#f8fafc; --surface:#ffffff; --border:#e2e8f0; --border-strong:#cbd5e1;
+  --text:#0f172a; --text-muted:#64748b;
+  --primary:#2563eb; --primary-hover:#1d4ed8; --primary-light:#dbeafe;
+  --slate-dark:#334155; --slate-dark-light:#e2e8f0;
+  --danger:#dc2626; --danger-light:#fee2e2;
+  --radius:8px; --shadow:0 1px 2px 0 rgb(0 0 0 / 0.06);
+  --focus:0 0 0 3px rgb(37 99 235 / 0.35);
+}
+*{box-sizing:border-box;}
+body{margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--text); font-size:15px; line-height:1.5;}
+.topbar{background:var(--surface); border-bottom:1px solid var(--border); padding:16px 24px; display:flex; align-items:center; justify-content:space-between;}
+.brand{font-weight:700; font-size:18px;}
+.breadcrumb{font-size:13px; color:var(--text-muted);}
+.breadcrumb a{color:var(--primary); text-decoration:none;}
+.container{max-width:900px; margin:0 auto; padding:28px 24px 60px;}
+.page-head{display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:8px; gap:16px; flex-wrap:wrap;}
+h1{margin:0 0 4px; font-size:22px; font-weight:700;}
+.badge{display:inline-flex; align-items:center; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:600; background:var(--slate-dark-light); color:var(--slate-dark);}
+.subtitle{color:var(--text-muted); font-size:14px; margin:4px 0 24px;}
+.module-card{background:var(--surface); border:1px solid var(--border); border-radius:12px; margin-bottom:16px; box-shadow:var(--shadow); overflow:hidden;}
+.module-header{display:flex; align-items:center; justify-content:space-between; padding:14px 18px; background:var(--bg); border-bottom:1px solid var(--border);}
+.module-header h2{font-size:15px; margin:0; display:flex; align-items:center; gap:8px;}
+.order-chip{font-size:11px; color:var(--text-muted); background:var(--surface); border:1px solid var(--border-strong); border-radius:6px; padding:1px 7px;}
+.reorder-btns{display:flex; gap:4px;}
+.icon-btn{width:28px; height:28px; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--border-strong); background:var(--surface); border-radius:6px; cursor:pointer; font-size:13px;}
+.icon-btn:hover{background:var(--bg);}
+.icon-btn:focus-visible{outline:none; box-shadow:var(--focus);}
+.lesson-row{display:flex; align-items:center; justify-content:space-between; padding:12px 18px; border-bottom:1px solid var(--border); font-size:14px;}
+.lesson-row:last-child{border-bottom:none;}
+.lesson-title{font-weight:500;}
+.lesson-content-preview{color:var(--text-muted); font-size:12px; margin-top:2px; max-width:480px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.add-lesson-row{padding:12px 18px;}
+.btn{display:inline-flex; align-items:center; gap:6px; border:1px solid transparent; border-radius:var(--radius); padding:8px 14px; font-size:13px; font-weight:600; cursor:pointer; background:var(--primary); color:#fff;}
+.btn:hover{background:var(--primary-hover);}
+.btn:focus-visible{outline:none; box-shadow:var(--focus);}
+.btn.secondary{background:var(--surface); color:var(--text); border-color:var(--border-strong);}
+.btn.secondary:hover{background:var(--bg);}
+.btn.small{padding:6px 10px; font-size:12px;}
+label{display:block; font-size:13px; font-weight:500; margin-bottom:4px;}
+.field{margin-bottom:14px;}
+input,textarea{width:100%; padding:8px 11px; border:1px solid var(--border-strong); border-radius:var(--radius); font-size:14px; font-family:inherit;}
+textarea{min-height:70px; resize:vertical;}
+input:focus,textarea:focus{outline:none; box-shadow:var(--focus); border-color:var(--primary);}
+.inline-form{background:var(--bg); border:1px dashed var(--border-strong); border-radius:8px; padding:14px; margin-top:8px;}
+.form-actions{display:flex; gap:8px; justify-content:flex-end; margin-top:10px;}
+.add-module-btn{margin-top:4px;}
+[hidden]{display:none !important;}
+.banner{display:flex; gap:8px; align-items:center; padding:10px 14px; border-radius:8px; font-size:13px; background:var(--danger-light); color:#b91c1c; border:1px solid #fecaca; margin-bottom:16px;}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">LearnLab</div>
+  <div class="breadcrumb"><a href="#">My Courses</a> / Intro to Python</div>
+</header>
+
+<main class="container">
+  <div class="page-head">
+    <div>
+      <h1>Intro to Python <span class="badge">DRAFT</span></h1>
+    </div>
+  </div>
+  <p class="subtitle">Add and reorder modules and lessons. Content is editable while the course is DRAFT.</p>
+
+  <div class="banner" id="not-editable-banner" hidden>
+    <strong data-code="COURSE_NOT_EDITABLE">This course is no longer editable — only DRAFT courses can be modified.</strong>
+  </div>
+
+  <section id="module-list" aria-label="Modules">
+    <article class="module-card" data-module-id="m1">
+      <div class="module-header">
+        <h2>1. Getting Started <span class="order-chip">order 1</span></h2>
+        <div class="reorder-btns">
+          <button class="icon-btn" title="Move module up" aria-label="Move Getting Started up" disabled>&#8593;</button>
+          <button class="icon-btn" title="Move module down" aria-label="Move Getting Started down">&#8595;</button>
+        </div>
+      </div>
+      <div class="lesson-row">
+        <div>
+          <div class="lesson-title">1. Installing Python</div>
+          <div class="lesson-content-preview">See https://python.org/downloads for the latest release...</div>
+        </div>
+        <div class="order-chip">order 1</div>
+      </div>
+      <div class="lesson-row">
+        <div>
+          <div class="lesson-title">2. Your First Script</div>
+          <div class="lesson-content-preview">Create hello.py and run it with `python hello.py`...</div>
+        </div>
+        <div class="order-chip">order 2</div>
+      </div>
+      <div class="add-lesson-row">
+        <button class="btn secondary small toggle-add-lesson" title="POST /api/courses/{course_id}/modules/{module_id}/lessons" data-api="POST /api/courses/{course_id}/modules/{module_id}/lessons">+ Add lesson</button>
+        <div class="inline-form" hidden>
+          <div class="field">
+            <label for="lesson-title-1">Lesson title</label>
+            <input type="text" id="lesson-title-1" placeholder="e.g. Your First Script">
+          </div>
+          <div class="field">
+            <label for="lesson-content-1">Content</label>
+            <textarea id="lesson-content-1" placeholder="Plain text or Markdown, URLs allowed"></textarea>
+          </div>
+          <div class="field">
+            <label for="lesson-order-1">Order</label>
+            <input type="number" id="lesson-order-1" value="3" min="1">
+          </div>
+          <div class="form-actions">
+            <button class="btn secondary small">Cancel</button>
+            <button class="btn small" title="POST /api/courses/{course_id}/modules/{module_id}/lessons">Save lesson</button>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="module-card" data-module-id="m2">
+      <div class="module-header">
+        <h2>2. Control Flow <span class="order-chip">order 2</span></h2>
+        <div class="reorder-btns">
+          <button class="icon-btn" title="Move module up" aria-label="Move Control Flow up">&#8593;</button>
+          <button class="icon-btn" title="Move module down" aria-label="Move Control Flow down" disabled>&#8595;</button>
+        </div>
+      </div>
+      <div class="lesson-row">
+        <div>
+          <div class="lesson-title">1. If/Else Statements</div>
+          <div class="lesson-content-preview">Conditional branching with if, elif, and else...</div>
+        </div>
+        <div class="order-chip">order 1</div>
+      </div>
+      <div class="add-lesson-row">
+        <button class="btn secondary small toggle-add-lesson" title="POST /api/courses/{course_id}/modules/{module_id}/lessons">+ Add lesson</button>
+        <div class="inline-form" hidden>
+          <div class="field">
+            <label for="lesson-title-2">Lesson title</label>
+            <input type="text" id="lesson-title-2" placeholder="e.g. Loops">
+          </div>
+          <div class="field">
+            <label for="lesson-content-2">Content</label>
+            <textarea id="lesson-content-2" placeholder="Plain text or Markdown, URLs allowed"></textarea>
+          </div>
+          <div class="field">
+            <label for="lesson-order-2">Order</label>
+            <input type="number" id="lesson-order-2" value="2" min="1">
+          </div>
+          <div class="form-actions">
+            <button class="btn secondary small">Cancel</button>
+            <button class="btn small" title="POST /api/courses/{course_id}/modules/{module_id}/lessons">Save lesson</button>
+          </div>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <button class="btn secondary add-module-btn" id="toggle-add-module" title="POST /api/courses/{course_id}/modules" data-api="POST /api/courses/{course_id}/modules">+ Add module</button>
+  <div class="inline-form" id="add-module-form" hidden style="max-width:400px;">
+    <div class="field">
+      <label for="module-title">Module title</label>
+      <input type="text" id="module-title" placeholder="e.g. Functions &amp; Scope">
+    </div>
+    <div class="field">
+      <label for="module-order">Order</label>
+      <input type="number" id="module-order" value="3" min="1">
+    </div>
+    <div class="form-actions">
+      <button class="btn secondary small" id="cancel-add-module">Cancel</button>
+      <button class="btn small" title="POST /api/courses/{course_id}/modules">Save module</button>
+    </div>
+  </div>
+
+  <div style="text-align:center; margin-top:30px;">
+    <button type="button" class="btn secondary small" id="toggle-locked" title="Demo: simulate COURSE_NOT_EDITABLE (course state != DRAFT)">Toggle course-not-editable state</button>
+  </div>
+</main>
+
+<script>
+document.querySelectorAll('.toggle-add-lesson').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const form = btn.nextElementSibling;
+    form.hidden = !form.hidden;
+  });
+});
+document.getElementById('toggle-add-module').addEventListener('click', () => {
+  document.getElementById('add-module-form').hidden = false;
+});
+document.getElementById('cancel-add-module').addEventListener('click', () => {
+  document.getElementById('add-module-form').hidden = true;
+});
+
+const banner = document.getElementById('not-editable-banner');
+const addModuleBtn = document.getElementById('toggle-add-module');
+document.getElementById('toggle-locked').addEventListener('click', () => {
+  const locked = banner.hidden;
+  banner.hidden = !locked;
+  addModuleBtn.disabled = locked;
+  document.querySelectorAll('.toggle-add-lesson, .icon-btn').forEach(b => b.disabled = locked || b.disabled);
+});
+</script>
+</body>
+</html>

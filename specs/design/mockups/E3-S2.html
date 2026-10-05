@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LearnLab — Course Detail</title>
+<style>
+:root{
+  --bg:#f8fafc; --surface:#ffffff; --border:#e2e8f0; --border-strong:#cbd5e1;
+  --text:#0f172a; --text-muted:#64748b;
+  --primary:#2563eb; --primary-hover:#1d4ed8; --primary-light:#dbeafe;
+  --success:#16a34a; --success-light:#dcfce7;
+  --danger:#dc2626; --danger-light:#fee2e2;
+  --radius:8px; --shadow:0 1px 2px 0 rgb(0 0 0 / 0.06);
+  --focus:0 0 0 3px rgb(37 99 235 / 0.35);
+}
+*{box-sizing:border-box;}
+body{margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--text); font-size:15px; line-height:1.5;}
+.topbar{background:var(--surface); border-bottom:1px solid var(--border); padding:16px 24px; display:flex; align-items:center; justify-content:space-between;}
+.brand{font-weight:700; font-size:18px;}
+.breadcrumb{font-size:13px; color:var(--text-muted);}
+.breadcrumb a{color:var(--primary); text-decoration:none;}
+.container{max-width:860px; margin:0 auto; padding:28px 24px 60px;}
+.hero{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:26px; box-shadow:var(--shadow); margin-bottom:22px;}
+.pill-row{display:flex; gap:6px; margin-bottom:10px;}
+.pill{font-size:12px; color:var(--text-muted); background:var(--bg); border:1px solid var(--border); padding:2px 8px; border-radius:6px;}
+h1{margin:0 0 8px; font-size:24px; font-weight:700;}
+.instructor{color:var(--text-muted); font-size:14px; margin:0 0 16px;}
+.description{margin:0 0 20px; color:var(--text);}
+.enroll-row{display:flex; align-items:center; gap:14px; flex-wrap:wrap;}
+.btn{display:inline-flex; align-items:center; gap:6px; border:1px solid transparent; border-radius:var(--radius); padding:10px 20px; font-size:14px; font-weight:600; cursor:pointer; background:var(--primary); color:#fff;}
+.btn:hover{background:var(--primary-hover);}
+.btn:focus-visible{outline:none; box-shadow:var(--focus);}
+.btn:disabled{opacity:.5; cursor:not-allowed;}
+.status-chip{display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; padding:6px 14px; border-radius:999px; background:var(--success-light); color:var(--success);}
+.banner{display:flex; gap:8px; align-items:flex-start; padding:10px 14px; border-radius:8px; font-size:13px; margin-top:12px;}
+.banner.danger{background:var(--danger-light); color:#b91c1c; border:1px solid #fecaca;}
+.modules{background:var(--surface); border:1px solid var(--border); border-radius:12px; box-shadow:var(--shadow); overflow:hidden;}
+.module-item{border-bottom:1px solid var(--border);}
+.module-item:last-child{border-bottom:none;}
+.module-head{padding:14px 20px; font-weight:600; font-size:14px; background:var(--bg);}
+.lesson-item{padding:10px 20px 10px 32px; font-size:14px; color:var(--text-muted); border-top:1px solid var(--border);}
+.lesson-item .quiz-flag{font-size:11px; color:var(--primary); background:var(--primary-light); padding:1px 6px; border-radius:4px; margin-left:8px;}
+.toggle-row{text-align:center; margin-top:30px;}
+.toggle-row button{font-size:12px; color:var(--text-muted); background:none; border:1px solid var(--border-strong); border-radius:6px; padding:6px 10px; cursor:pointer; margin:0 4px;}
+.toggle-row button:focus-visible{outline:none; box-shadow:var(--focus);}
+[hidden]{display:none !important;}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">LearnLab</div>
+  <div class="breadcrumb"><a href="#">Catalog</a> / Data Structures Deep Dive</div>
+</header>
+
+<main class="container">
+  <section class="hero">
+    <div class="pill-row"><span class="pill">programming</span><span class="pill">intermediate</span></div>
+    <h1>Data Structures Deep Dive</h1>
+    <p class="instructor">Taught by Ada Lovelace</p>
+    <p class="description">Arrays, linked lists, trees, and graphs with hands-on practice quizzes after each lesson. By the end you'll be able to reason about time and space complexity for common structures.</p>
+
+    <div class="enroll-row" id="enroll-row">
+      <button class="btn" id="enroll-btn" title="POST /api/enrollments {course_id}" data-api="POST /api/enrollments">Enroll in this course</button>
+    </div>
+
+    <div class="banner danger" id="enroll-error" hidden role="alert">
+      <span id="enroll-error-text" data-code="DUPLICATE_ENROLLMENT">You're already enrolled in this course.</span>
+    </div>
+  </section>
+
+  <section class="modules" aria-label="Course contents">
+    <div class="module-item">
+      <div class="module-head">1. Getting Started</div>
+      <div class="lesson-item">1. Installing Python</div>
+      <div class="lesson-item">2. Your First Script <span class="quiz-flag">Quiz</span></div>
+    </div>
+    <div class="module-item">
+      <div class="module-head">2. Control Flow</div>
+      <div class="lesson-item">1. If/Else Statements</div>
+    </div>
+  </section>
+
+  <div class="toggle-row">
+    <button type="button" id="show-enrolled">Show "already enrolled" state</button>
+    <button type="button" id="show-not-published">Show "course not published" state</button>
+    <button type="button" id="reset-demo">Reset to happy path</button>
+  </div>
+</main>
+
+<script>
+const enrollRow = document.getElementById('enroll-row');
+const errBanner = document.getElementById('enroll-error');
+const errText = document.getElementById('enroll-error-text');
+
+function resetDemo() {
+  enrollRow.innerHTML = '<button class="btn" id="enroll-btn" title="POST /api/enrollments {course_id}" data-api="POST /api/enrollments">Enroll in this course</button>';
+  errBanner.hidden = true;
+}
+
+document.getElementById('show-enrolled').addEventListener('click', () => {
+  enrollRow.innerHTML = '<span class="status-chip">&#10003; Enrolled</span>';
+  errText.setAttribute('data-code', 'DUPLICATE_ENROLLMENT');
+  errText.textContent = "You're already enrolled in this course.";
+  errBanner.hidden = false;
+});
+
+document.getElementById('show-not-published').addEventListener('click', () => {
+  enrollRow.innerHTML = '<button class="btn" disabled title="Enrollment unavailable: course is not PUBLISHED">Enroll in this course</button>';
+  errText.setAttribute('data-code', 'ENROLLMENT_NOT_ALLOWED');
+  errText.textContent = 'This course is not currently open for enrollment.';
+  errBanner.hidden = false;
+});
+
+document.getElementById('reset-demo').addEventListener('click', resetDemo);
+</script>
+</body>
+</html>

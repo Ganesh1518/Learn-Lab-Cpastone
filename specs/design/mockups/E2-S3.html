@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LearnLab — Course Lifecycle</title>
+<style>
+:root{
+  --bg:#f8fafc; --surface:#ffffff; --border:#e2e8f0; --border-strong:#cbd5e1;
+  --text:#0f172a; --text-muted:#64748b;
+  --primary:#2563eb; --primary-hover:#1d4ed8;
+  --success:#16a34a; --success-light:#dcfce7;
+  --warning:#d97706; --warning-light:#fef3c7;
+  --danger:#dc2626; --danger-light:#fee2e2;
+  --slate-dark:#334155; --slate-dark-light:#e2e8f0;
+  --radius:8px; --shadow:0 1px 2px 0 rgb(0 0 0 / 0.06);
+  --focus:0 0 0 3px rgb(37 99 235 / 0.35);
+}
+*{box-sizing:border-box;}
+body{margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--text); font-size:15px; line-height:1.5;}
+.topbar{background:var(--surface); border-bottom:1px solid var(--border); padding:16px 24px; display:flex; align-items:center; justify-content:space-between;}
+.brand{font-weight:700; font-size:18px;}
+.breadcrumb{font-size:13px; color:var(--text-muted);}
+.breadcrumb a{color:var(--primary); text-decoration:none;}
+.container{max-width:760px; margin:0 auto; padding:28px 24px 60px;}
+h1{margin:0 0 4px; font-size:22px; font-weight:700;}
+.subtitle{color:var(--text-muted); font-size:14px; margin:4px 0 24px;}
+.card{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:22px; box-shadow:var(--shadow); margin-bottom:20px;}
+.current-state{display:flex; align-items:center; gap:10px; margin-bottom:18px;}
+.badge{display:inline-flex; align-items:center; padding:3px 12px; border-radius:999px; font-size:13px; font-weight:700;}
+.badge.draft{background:var(--slate-dark-light); color:var(--slate-dark);}
+.badge.published{background:var(--success-light); color:var(--success);}
+.badge.unpublished{background:var(--warning-light); color:#92400e;}
+.badge.archived{background:#e2e8f0; color:#64748b;}
+.pipeline{display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:22px; font-size:13px;}
+.pipeline .step{padding:6px 12px; border-radius:6px; border:1px solid var(--border-strong); color:var(--text-muted);}
+.pipeline .step.active{border-color:var(--primary); color:var(--primary); font-weight:700; background:var(--surface);}
+.pipeline .arrow{color:var(--text-muted);}
+.actions{display:flex; gap:10px; flex-wrap:wrap;}
+.btn{display:inline-flex; align-items:center; gap:6px; border:1px solid transparent; border-radius:var(--radius); padding:9px 16px; font-size:14px; font-weight:600; cursor:pointer; background:var(--primary); color:#fff;}
+.btn:hover{background:var(--primary-hover);}
+.btn:focus-visible{outline:none; box-shadow:var(--focus);}
+.btn.secondary{background:var(--surface); color:var(--text); border-color:var(--border-strong);}
+.btn.secondary:hover{background:var(--bg);}
+.btn.danger{background:var(--surface); color:var(--danger); border-color:#fecaca;}
+.btn.danger:hover{background:var(--danger-light);}
+.btn:disabled{opacity:.45; cursor:not-allowed;}
+.role-note{font-size:12px; color:var(--text-muted); margin-top:6px;}
+.banner{display:flex; gap:8px; align-items:flex-start; padding:12px 14px; border-radius:8px; font-size:13px; margin-bottom:18px;}
+.banner.danger{background:var(--danger-light); color:#b91c1c; border:1px solid #fecaca;}
+.history{border-top:1px solid var(--border); padding-top:14px; margin-top:6px;}
+.history h3{font-size:14px; margin:0 0 10px;}
+.history-row{display:flex; justify-content:space-between; font-size:13px; padding:6px 0; border-bottom:1px solid var(--border); color:var(--text-muted);}
+.history-row:last-child{border-bottom:none;}
+.toggle-row{text-align:center; margin-top:30px;}
+.toggle-row button{font-size:12px; color:var(--text-muted); background:none; border:1px solid var(--border-strong); border-radius:6px; padding:6px 10px; cursor:pointer; margin:0 4px;}
+.toggle-row button:focus-visible{outline:none; box-shadow:var(--focus);}
+[hidden]{display:none !important;}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">LearnLab</div>
+  <div class="breadcrumb"><a href="#">My Courses</a> / Data Structures Deep Dive / Lifecycle</div>
+</header>
+
+<main class="container">
+  <h1>Course Lifecycle</h1>
+  <p class="subtitle">Data Structures Deep Dive</p>
+
+  <div class="banner danger" id="transition-error" hidden role="alert">
+    <span id="transition-error-text" data-code="INVALID_COURSE_STATE_TRANSITION">That state change isn't valid from the current state.</span>
+  </div>
+
+  <section class="card">
+    <div class="current-state">
+      <span>Current state:</span>
+      <span class="badge published" id="state-badge">PUBLISHED</span>
+    </div>
+
+    <div class="pipeline" aria-hidden="true">
+      <span class="step" data-state="DRAFT">DRAFT</span>
+      <span class="arrow">&rarr;</span>
+      <span class="step active" data-state="PUBLISHED">PUBLISHED</span>
+      <span class="arrow">&rarr;</span>
+      <span class="step" data-state="UNPUBLISHED">UNPUBLISHED</span>
+      <span class="arrow">&rarr;</span>
+      <span class="step" data-state="ARCHIVED">ARCHIVED</span>
+    </div>
+
+    <div class="actions">
+      <button class="btn secondary" id="btn-draft" disabled title="PATCH /api/courses/{course_id}/state {state: DRAFT} — not a valid transition" data-api="PATCH /api/courses/{course_id}/state">Revert to Draft</button>
+      <button class="btn secondary" id="btn-published" disabled title="PATCH /api/courses/{course_id}/state {state: PUBLISHED} — already published" data-api="PATCH /api/courses/{course_id}/state">Publish</button>
+      <button class="btn danger" id="btn-unpublished" title="PATCH /api/courses/{course_id}/state {state: UNPUBLISHED} — requires admin role" data-api="PATCH /api/courses/{course_id}/state">Unpublish</button>
+      <button class="btn secondary" id="btn-archived" disabled title="PATCH /api/courses/{course_id}/state {state: ARCHIVED} — only valid from UNPUBLISHED" data-api="PATCH /api/courses/{course_id}/state">Archive</button>
+    </div>
+    <p class="role-note">Publishing is performed by the owning instructor. Unpublish and Archive require the <strong>admin</strong> role — shown here disabled-with-explanation for an instructor viewer where not permitted.</p>
+
+    <div class="history">
+      <h3>Audit history</h3>
+      <div class="history-row"><span>DRAFT &rarr; PUBLISHED</span><span>2026-09-03 12:00 UTC</span></div>
+      <div class="history-row"><span>Course created (DRAFT)</span><span>2026-09-01 10:05 UTC</span></div>
+    </div>
+  </section>
+
+  <div class="toggle-row">
+    <button type="button" id="toggle-not-publishable">Show "zero lessons" publish block</button>
+    <button type="button" id="toggle-invalid-transition">Show invalid transition error</button>
+    <button type="button" id="reset-demo">Reset</button>
+  </div>
+</main>
+
+<script>
+const errBanner = document.getElementById('transition-error');
+const errText = document.getElementById('transition-error-text');
+
+document.getElementById('toggle-not-publishable').addEventListener('click', () => {
+  errText.setAttribute('data-code', 'COURSE_NOT_PUBLISHABLE');
+  errText.textContent = 'Cannot publish: this course has zero modules or zero lessons.';
+  errBanner.hidden = false;
+});
+
+document.getElementById('toggle-invalid-transition').addEventListener('click', () => {
+  errText.setAttribute('data-code', 'INVALID_COURSE_STATE_TRANSITION');
+  errText.textContent = "Cannot move from PUBLISHED directly to ARCHIVED — the course must be UNPUBLISHED first.";
+  errBanner.hidden = false;
+});
+
+document.getElementById('reset-demo').addEventListener('click', () => {
+  errBanner.hidden = true;
+});
+</script>
+</body>
+</html>

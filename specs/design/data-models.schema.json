@@ -1,0 +1,197 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://learnlab.local/schemas/data-models.schema.json",
+  "title": "LearnLab Data Models",
+  "definitions": {
+    "uuid": { "type": "string", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "Role": { "type": "string", "enum": ["learner", "instructor", "admin"] },
+    "Difficulty": { "type": "string", "enum": ["beginner", "intermediate", "advanced"] },
+    "CourseState": { "type": "string", "enum": ["DRAFT", "PUBLISHED", "UNPUBLISHED", "ARCHIVED"] },
+    "QuestionType": { "type": "string", "enum": ["MCQ", "TRUE_FALSE"] },
+    "User": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "email", "password_hash", "name", "role", "created_at", "updated_at"],
+      "properties": {
+        "id": { "$ref": "#/definitions/uuid" },
+        "email": { "type": "string", "format": "email", "maxLength": 255 },
+        "password_hash": { "type": "string", "maxLength": 255 },
+        "name": { "type": "string", "maxLength": 255, "minLength": 1 },
+        "role": { "$ref": "#/definitions/Role" },
+        "created_at": { "$ref": "#/definitions/timestamp" },
+        "updated_at": { "$ref": "#/definitions/timestamp" }
+      }
+    },
+    "Course": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "description", "category", "difficulty", "state", "created_by", "created_at", "updated_at"],
+      "properties": {
+        "id": { "$ref": "#/definitions/uuid" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 255 },
+        "description": { "type": "string" },
+        "category": { "type": "string", "maxLength": 100 },
+        "difficulty": { "$ref": "#/definitions/Difficulty" },
+        "state": { "$ref": "#/definitions/CourseState" },
+        "created_by": { "$ref": "#/definitions/uuid" },
+        "created_at": { "$ref": "#/definitions/timestamp" },
+        "updated_at": { "$ref": "#/definitions/timestamp" }
+      }
+    },
+    "Module": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "course_id", "title", "order", "created_at"],
+      "properties": {
+        "id": { "$ref": "#/definitions/uuid" },
+        "course_id": { "$ref": "#/definitions/uuid" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 255 },
+        "order": { "type": "integer", "minimum": 1 },
+        "created_at": { "$ref": "#/definitions/timestamp" }
+      }
+    },
+    "Lesson": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "module_id", "title", "content", "order", "created_at"],
+      "properties": {
+        "id": { "$ref": "#/definitions/uuid" },
+        "module_id": { "$ref": "#/definitions/uuid" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 255 },
+        "content": { "type": "string" },
+        "order": { "type": "integer", "minimum": 1 },
+        "created_at": { "$ref": "#/definitions/timestamp" }
+      }
+    },
+    "Quiz": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "lesson_id", "title", "created_at"],
+      "properties": {
+        "id": { "$ref": "#/definitions/uuid" },
+        "lesson_id": { "$ref": "#/definitions/uuid" },
+        "title": { "type": "string", "maxLength": 255 },
+        "created_at": { "$ref": "#/definitions/timestamp" }
+      }
+    },
+    "Question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "quiz_id", "type", "text", "correct_answer", "order", "created_at"],
+      "properties": {
+        "id": { "$ref": "#/definitions/uuid" },
+        "quiz_id": { "$ref": "#/definitions/uuid" },
+        "type": { "$ref": "#/definitions/QuestionType" },
+        "text": { "type": "string", "minLength": 1 },
+        "options": {
+          "type": ["array", "null"],
+          "items": { "type": "string" },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "correct_answer": { "type": "string" },
+        "order": { "type": "integer", "minimum": 1 },
+        "created_at": { "$ref": "#/definitions/timestamp" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "MCQ" } } },
+          "then": { "required": ["options"] }
+        },
+        {
+          "if": { "properties": { "type": { "const": "TRUE_FALSE" } } },
+          "then": { "properties": { "correct_answer": { "enum": ["true", "false"] } } }
+        }
+      ]
+    },
+    "Enrollment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "learner_id", "course_id", "enrolled_at"],
+      "properties": {
+        "id": { "$ref": "#/definitions/uuid" },
+        "learner_id": { "$ref": "#/definitions/uuid" },
+        "course_id": { "$ref": "#/definitions/uuid" },
+        "enrolled_at": { "$ref": "#/definitions/timestamp" }
+      }
+    },
+    "QuizAttempt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "quiz_id", "learner_id", "answers", "score", "submitted_at"],
+      "properties": {
+        "id": { "$ref": "#/definitions/uuid" },
+        "quiz_id": { "$ref": "#/definitions/uuid" },
+        "learner_id": { "$ref": "#/definitions/uuid" },
+        "answers": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "score": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "submitted_at": { "$ref": "#/definitions/timestamp" }
+      }
+    },
+    "ProgressSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "enrollment_id", "progress_percentage", "completed_lessons", "total_lessons", "snapshot_at"],
+      "properties": {
+        "id": { "$ref": "#/definitions/uuid" },
+        "enrollment_id": { "$ref": "#/definitions/uuid" },
+        "progress_percentage": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "completed_lessons": { "type": "integer", "minimum": 0 },
+        "total_lessons": { "type": "integer", "minimum": 0 },
+        "snapshot_at": { "$ref": "#/definitions/timestamp" }
+      }
+    },
+    "LessonCompletion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "learner_id", "lesson_id", "completed_at"],
+      "properties": {
+        "id": { "$ref": "#/definitions/uuid" },
+        "learner_id": { "$ref": "#/definitions/uuid" },
+        "lesson_id": { "$ref": "#/definitions/uuid" },
+        "completed_at": { "$ref": "#/definitions/timestamp" }
+      },
+      "description": "Also referred to as CompletionRecord in planning docs; this is the single canonical completion entity."
+    },
+    "AuditLog": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "correlation_id", "entity_type", "entity_id", "action", "details", "created_at"],
+      "properties": {
+        "id": { "$ref": "#/definitions/uuid" },
+        "correlation_id": { "$ref": "#/definitions/uuid" },
+        "entity_type": { "type": "string", "enum": ["user", "course", "enrollment", "quiz_attempt", "lesson_completion"] },
+        "entity_id": { "$ref": "#/definitions/uuid" },
+        "action": { "type": "string", "maxLength": 50 },
+        "actor_id": { "type": ["string", "null"], "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+        "old_state": { "type": ["string", "null"], "maxLength": 50 },
+        "new_state": { "type": ["string", "null"], "maxLength": 50 },
+        "details": {
+          "type": "object",
+          "not": {
+            "required": ["email"]
+          }
+        },
+        "created_at": { "$ref": "#/definitions/timestamp" }
+      }
+    }
+  },
+  "type": "object",
+  "properties": {
+    "User": { "$ref": "#/definitions/User" },
+    "Course": { "$ref": "#/definitions/Course" },
+    "Module": { "$ref": "#/definitions/Module" },
+    "Lesson": { "$ref": "#/definitions/Lesson" },
+    "Quiz": { "$ref": "#/definitions/Quiz" },
+    "Question": { "$ref": "#/definitions/Question" },
+    "Enrollment": { "$ref": "#/definitions/Enrollment" },
+    "QuizAttempt": { "$ref": "#/definitions/QuizAttempt" },
+    "ProgressSnapshot": { "$ref": "#/definitions/ProgressSnapshot" },
+    "LessonCompletion": { "$ref": "#/definitions/LessonCompletion" },
+    "AuditLog": { "$ref": "#/definitions/AuditLog" }
+  }
+}

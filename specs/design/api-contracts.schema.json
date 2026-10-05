@@ -1,0 +1,738 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "LearnLab API",
+    "version": "0.1.0",
+    "description": "LMS API for course authoring, enrollment, quizzes, and progress tracking. See specs/design/api-contracts.md for narrative detail."
+  },
+  "servers": [{ "url": "/api" }],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": ["code", "message"],
+            "properties": {
+              "code": { "type": "string" },
+              "message": { "type": "string" },
+              "details": { "type": "object" }
+            }
+          }
+        }
+      },
+      "Role": { "type": "string", "enum": ["learner", "instructor", "admin"] },
+      "Difficulty": { "type": "string", "enum": ["beginner", "intermediate", "advanced"] },
+      "CourseState": { "type": "string", "enum": ["DRAFT", "PUBLISHED", "UNPUBLISHED", "ARCHIVED"] },
+      "QuestionType": { "type": "string", "enum": ["MCQ", "TRUE_FALSE"] },
+      "ProgressBand": { "type": "string", "enum": ["0-25", "25-50", "50-75", "75-100"] },
+      "User": {
+        "type": "object",
+        "properties": {
+          "user_id": { "type": "string", "format": "uuid" },
+          "email": { "type": "string", "format": "email" },
+          "name": { "type": "string" },
+          "role": { "$ref": "#/components/schemas/Role" },
+          "created_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "required": ["email", "password", "name"],
+        "properties": {
+          "email": { "type": "string", "format": "email" },
+          "password": { "type": "string", "minLength": 8 },
+          "name": { "type": "string" }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": {
+          "email": { "type": "string", "format": "email" },
+          "password": { "type": "string" }
+        }
+      },
+      "LoginResponse": {
+        "type": "object",
+        "properties": {
+          "access_token": { "type": "string" },
+          "token_type": { "type": "string", "enum": ["bearer"] },
+          "expires_in": { "type": "integer" }
+        }
+      },
+      "Course": {
+        "type": "object",
+        "properties": {
+          "course_id": { "type": "string", "format": "uuid" },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "category": { "type": "string" },
+          "difficulty": { "$ref": "#/components/schemas/Difficulty" },
+          "state": { "$ref": "#/components/schemas/CourseState" },
+          "created_by": { "type": "string", "format": "uuid" },
+          "created_at": { "type": "string", "format": "date-time" },
+          "updated_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "CourseCatalogItem": {
+        "type": "object",
+        "properties": {
+          "course_id": { "type": "string", "format": "uuid" },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "category": { "type": "string" },
+          "difficulty": { "$ref": "#/components/schemas/Difficulty" },
+          "instructor_name": { "type": "string" },
+          "enrollment_button_enabled": { "type": "boolean" }
+        }
+      },
+      "CreateCourseRequest": {
+        "type": "object",
+        "required": ["title", "description", "category"],
+        "properties": {
+          "title": { "type": "string", "minLength": 3 },
+          "description": { "type": "string" },
+          "category": { "type": "string" },
+          "difficulty": { "$ref": "#/components/schemas/Difficulty" }
+        }
+      },
+      "CourseStateUpdateRequest": {
+        "type": "object",
+        "required": ["state"],
+        "properties": { "state": { "$ref": "#/components/schemas/CourseState" } }
+      },
+      "Module": {
+        "type": "object",
+        "properties": {
+          "module_id": { "type": "string", "format": "uuid" },
+          "course_id": { "type": "string", "format": "uuid" },
+          "title": { "type": "string" },
+          "order": { "type": "integer" }
+        }
+      },
+      "CreateModuleRequest": {
+        "type": "object",
+        "required": ["title", "order"],
+        "properties": {
+          "title": { "type": "string", "minLength": 2 },
+          "order": { "type": "integer" }
+        }
+      },
+      "Lesson": {
+        "type": "object",
+        "properties": {
+          "lesson_id": { "type": "string", "format": "uuid" },
+          "module_id": { "type": "string", "format": "uuid" },
+          "title": { "type": "string" },
+          "content": { "type": "string" },
+          "order": { "type": "integer" }
+        }
+      },
+      "CreateLessonRequest": {
+        "type": "object",
+        "required": ["title", "content", "order"],
+        "properties": {
+          "title": { "type": "string", "minLength": 2 },
+          "content": { "type": "string" },
+          "order": { "type": "integer" }
+        }
+      },
+      "Quiz": {
+        "type": "object",
+        "properties": {
+          "quiz_id": { "type": "string", "format": "uuid" },
+          "lesson_id": { "type": "string", "format": "uuid" },
+          "title": { "type": "string" },
+          "question_count": { "type": "integer" }
+        }
+      },
+      "CreateQuizRequest": {
+        "type": "object",
+        "required": ["title"],
+        "properties": { "title": { "type": "string" } }
+      },
+      "Question": {
+        "type": "object",
+        "properties": {
+          "question_id": { "type": "string", "format": "uuid" },
+          "quiz_id": { "type": "string", "format": "uuid" },
+          "type": { "$ref": "#/components/schemas/QuestionType" },
+          "text": { "type": "string" },
+          "options": { "type": "array", "items": { "type": "string" } },
+          "order": { "type": "integer" }
+        }
+      },
+      "CreateQuestionRequest": {
+        "type": "object",
+        "required": ["type", "text", "correct_answer", "order"],
+        "properties": {
+          "type": { "$ref": "#/components/schemas/QuestionType" },
+          "text": { "type": "string" },
+          "options": { "type": "array", "items": { "type": "string" }, "maxItems": 4, "minItems": 4 },
+          "correct_answer": {
+            "oneOf": [{ "type": "string" }, { "type": "boolean" }],
+            "description": "Option letter (e.g. 'A') for MCQ, boolean for TRUE_FALSE"
+          },
+          "order": { "type": "integer" }
+        }
+      },
+      "QuizAttemptRequest": {
+        "type": "object",
+        "required": ["answers"],
+        "properties": {
+          "answers": {
+            "type": "object",
+            "additionalProperties": { "oneOf": [{ "type": "string" }, { "type": "boolean" }] }
+          }
+        }
+      },
+      "QuizAttempt": {
+        "type": "object",
+        "properties": {
+          "attempt_id": { "type": "string", "format": "uuid" },
+          "quiz_id": { "type": "string", "format": "uuid" },
+          "learner_id": { "type": "string", "format": "uuid" },
+          "score": { "type": "integer", "minimum": 0, "maximum": 100 },
+          "submitted_at": { "type": "string", "format": "date-time" },
+          "correct_answers": {
+            "type": "object",
+            "additionalProperties": { "oneOf": [{ "type": "string" }, { "type": "boolean" }] }
+          }
+        }
+      },
+      "CreateEnrollmentRequest": {
+        "type": "object",
+        "required": ["course_id"],
+        "properties": { "course_id": { "type": "string", "format": "uuid" } }
+      },
+      "Enrollment": {
+        "type": "object",
+        "properties": {
+          "enrollment_id": { "type": "string", "format": "uuid" },
+          "learner_id": { "type": "string", "format": "uuid" },
+          "course_id": { "type": "string", "format": "uuid" },
+          "enrolled_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "ProgressSnapshotResponse": {
+        "type": "object",
+        "properties": {
+          "enrollment_id": { "type": "string", "format": "uuid" },
+          "progress_percentage": { "type": "integer", "minimum": 0, "maximum": 100 },
+          "progress_band": { "$ref": "#/components/schemas/ProgressBand" },
+          "completed_lessons": { "type": "integer" },
+          "total_lessons": { "type": "integer" }
+        }
+      },
+      "LessonCompletionResponse": {
+        "type": "object",
+        "properties": {
+          "completion_id": { "type": "string", "format": "uuid" },
+          "learner_id": { "type": "string", "format": "uuid" },
+          "lesson_id": { "type": "string", "format": "uuid" },
+          "completed_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "LearnerEnrolledView": {
+        "type": "object",
+        "properties": {
+          "learner_id": { "type": "string", "format": "uuid" },
+          "email": { "type": "string", "format": "email" },
+          "name": { "type": "string" },
+          "current_progress_percentage": { "type": "integer" },
+          "progress_band": { "$ref": "#/components/schemas/ProgressBand" },
+          "enrollment_date": { "type": "string", "format": "date-time" }
+        }
+      },
+      "CourseAnalyticsResponse": {
+        "type": "object",
+        "properties": {
+          "learner_count_by_band": {
+            "type": "object",
+            "properties": {
+              "0-25": { "type": "integer" },
+              "25-50": { "type": "integer" },
+              "50-75": { "type": "integer" },
+              "75-100": { "type": "integer" }
+            }
+          }
+        }
+      },
+      "AdminAnalyticsResponse": {
+        "type": "object",
+        "properties": {
+          "total_enrollments": { "type": "integer" },
+          "total_courses": { "type": "integer" },
+          "total_learners": { "type": "integer" },
+          "total_instructors": { "type": "integer" }
+        }
+      },
+      "AdminEngagementResponse": {
+        "type": "object",
+        "properties": {
+          "average_progress_percentage": { "type": "integer" },
+          "learner_count_by_band": { "$ref": "#/components/schemas/CourseAnalyticsResponse/properties/learner_count_by_band" }
+        }
+      },
+      "AdminCreateUserRequest": {
+        "type": "object",
+        "required": ["email", "password", "name", "role"],
+        "properties": {
+          "email": { "type": "string", "format": "email" },
+          "password": { "type": "string", "minLength": 8 },
+          "name": { "type": "string" },
+          "role": { "$ref": "#/components/schemas/Role" }
+        }
+      },
+      "AdminUpdateRoleRequest": {
+        "type": "object",
+        "required": ["role"],
+        "properties": { "role": { "$ref": "#/components/schemas/Role" } }
+      },
+      "HealthResponse": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "enum": ["healthy"] },
+          "version": { "type": "string" }
+        }
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "Missing or invalid bearer token",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "Forbidden": {
+        "description": "Caller lacks permission for this resource",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "NotFound": {
+        "description": "Resource not found",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "Conflict": {
+        "description": "State conflict (invalid transition, duplicate, not editable)",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "BadRequest": {
+        "description": "Validation error",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      }
+    }
+  },
+  "paths": {
+    "/auth/register": {
+      "post": {
+        "operationId": "registerUser",
+        "security": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RegisterRequest" } } } },
+        "responses": {
+          "201": { "description": "Created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "operationId": "loginUser",
+        "security": [],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginRequest" } } } },
+        "responses": {
+          "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginResponse" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "429": { "description": "Rate limited", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+        }
+      }
+    },
+    "/courses": {
+      "post": {
+        "operationId": "createCourse",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateCourseRequest" } } } },
+        "responses": {
+          "201": { "description": "Created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Course" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      },
+      "get": {
+        "operationId": "listCourses",
+        "security": [],
+        "parameters": [
+          { "name": "search", "in": "query", "schema": { "type": "string" } },
+          { "name": "category", "in": "query", "schema": { "type": "string" } },
+          { "name": "difficulty", "in": "query", "schema": { "$ref": "#/components/schemas/Difficulty" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 10 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": { "application/json": { "schema": {
+              "type": "object",
+              "properties": {
+                "items": { "type": "array", "items": { "$ref": "#/components/schemas/CourseCatalogItem" } },
+                "page": { "type": "integer" },
+                "limit": { "type": "integer" },
+                "total_count": { "type": "integer" }
+              }
+            } } }
+          }
+        }
+      }
+    },
+    "/courses/{course_id}": {
+      "get": {
+        "operationId": "getCourse",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "course_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Course" } } } },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/courses/{course_id}/state": {
+      "patch": {
+        "operationId": "updateCourseState",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "course_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CourseStateUpdateRequest" } } } },
+        "responses": {
+          "200": { "description": "OK", "content": { "application/json": { "schema": {
+            "type": "object",
+            "properties": { "course_id": { "type": "string", "format": "uuid" }, "state": { "$ref": "#/components/schemas/CourseState" }, "updated_at": { "type": "string", "format": "date-time" } }
+          } } } },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
+      }
+    },
+    "/courses/{course_id}/learners": {
+      "get": {
+        "operationId": "listCourseLearners",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "course_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "200": { "description": "OK", "content": { "application/json": { "schema": {
+            "type": "object", "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/LearnerEnrolledView" } } }
+          } } } },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/courses/{course_id}/analytics": {
+      "get": {
+        "operationId": "getCourseAnalytics",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "course_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CourseAnalyticsResponse" } } } },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/courses/{course_id}/modules": {
+      "post": {
+        "operationId": "createModule",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "course_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateModuleRequest" } } } },
+        "responses": {
+          "201": { "description": "Created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Module" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
+      },
+      "get": {
+        "operationId": "listModules",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "course_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "200": { "description": "OK", "content": { "application/json": { "schema": {
+            "type": "object", "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/Module" } } }
+          } } } }
+        }
+      }
+    },
+    "/courses/{course_id}/modules/{module_id}/lessons": {
+      "post": {
+        "operationId": "createLesson",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "course_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "name": "module_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateLessonRequest" } } } },
+        "responses": {
+          "201": { "description": "Created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Lesson" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
+      },
+      "get": {
+        "operationId": "listLessons",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "course_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "name": "module_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": { "description": "OK", "content": { "application/json": { "schema": {
+            "type": "object", "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/Lesson" } } }
+          } } } }
+        }
+      }
+    },
+    "/courses/{course_id}/lessons/{lesson_id}/quiz": {
+      "post": {
+        "operationId": "createQuiz",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "course_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "name": "lesson_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateQuizRequest" } } } },
+        "responses": {
+          "201": { "description": "Created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Quiz" } } } },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
+      }
+    },
+    "/quizzes/{quiz_id}": {
+      "get": {
+        "operationId": "getQuiz",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "quiz_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": { "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Quiz" } } } } }
+      }
+    },
+    "/quizzes/{quiz_id}/questions": {
+      "post": {
+        "operationId": "createQuestion",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "quiz_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateQuestionRequest" } } } },
+        "responses": {
+          "201": { "description": "Created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Question" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
+      },
+      "get": {
+        "operationId": "listQuestions",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "quiz_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "200": { "description": "OK", "content": { "application/json": { "schema": {
+            "type": "object", "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/Question" } } }
+          } } } }
+        }
+      }
+    },
+    "/quizzes/{quiz_id}/attempts": {
+      "post": {
+        "operationId": "submitQuizAttempt",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "quiz_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/QuizAttemptRequest" } } } },
+        "responses": {
+          "201": { "description": "Created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/QuizAttempt" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
+      },
+      "get": {
+        "operationId": "listQuizAttempts",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "quiz_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "name": "learner_id", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "best", "in": "query", "schema": { "type": "boolean", "default": false } }
+        ],
+        "responses": {
+          "200": { "description": "OK", "content": { "application/json": { "schema": {
+            "type": "object", "properties": { "items": { "type": "array", "items": { "$ref": "#/components/schemas/QuizAttempt" } } }
+          } } } },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/quizzes/{quiz_id}/attempts/{attempt_id}": {
+      "get": {
+        "operationId": "getQuizAttempt",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "quiz_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "name": "attempt_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/QuizAttempt" } } } },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/enrollments": {
+      "post": {
+        "operationId": "createEnrollment",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateEnrollmentRequest" } } } },
+        "responses": {
+          "201": { "description": "Created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Enrollment" } } } },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
+      }
+    },
+    "/enrollments/{enrollment_id}/progress": {
+      "get": {
+        "operationId": "getEnrollmentProgress",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "enrollment_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProgressSnapshotResponse" } } } },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/enrollments/{enrollment_id}/lessons/{lesson_id}/complete": {
+      "post": {
+        "operationId": "completeLesson",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "enrollment_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "name": "lesson_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": { "description": "Already completed (idempotent)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LessonCompletionResponse" } } } },
+          "201": { "description": "Created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LessonCompletionResponse" } } } },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/learners/{learner_id}/progress": {
+      "get": {
+        "operationId": "getLearnerProgress",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "learner_id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "200": { "description": "OK", "content": { "application/json": { "schema": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "course_id": { "type": "string", "format": "uuid" },
+                    "course_title": { "type": "string" },
+                    "enrollment_id": { "type": "string", "format": "uuid" },
+                    "progress_percentage": { "type": "integer" },
+                    "progress_band": { "$ref": "#/components/schemas/ProgressBand" }
+                  }
+                }
+              }
+            }
+          } } } },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/admin/users": {
+      "post": {
+        "operationId": "adminCreateUser",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminCreateUserRequest" } } } },
+        "responses": {
+          "201": { "description": "Created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/User" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/admin/users/{id}/role": {
+      "patch": {
+        "operationId": "adminUpdateUserRole",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminUpdateRoleRequest" } } } },
+        "responses": {
+          "200": { "description": "OK", "content": { "application/json": { "schema": {
+            "type": "object", "properties": { "user_id": { "type": "string", "format": "uuid" }, "role": { "$ref": "#/components/schemas/Role" } }
+          } } } },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/admin/courses": {
+      "get": {
+        "operationId": "adminListCourses",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "state", "in": "query", "schema": { "$ref": "#/components/schemas/CourseState" } },
+          { "name": "category", "in": "query", "schema": { "type": "string" } },
+          { "name": "instructor_id", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 10 } }
+        ],
+        "responses": {
+          "200": { "description": "OK", "content": { "application/json": { "schema": {
+            "type": "object",
+            "properties": {
+              "items": { "type": "array", "items": { "$ref": "#/components/schemas/Course" } },
+              "page": { "type": "integer" }, "limit": { "type": "integer" }, "total_count": { "type": "integer" }
+            }
+          } } } },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/admin/analytics": {
+      "get": {
+        "operationId": "adminAnalytics",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminAnalyticsResponse" } } } },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/admin/analytics/engagement": {
+      "get": {
+        "operationId": "adminEngagementAnalytics",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminEngagementResponse" } } } },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "healthCheck",
+        "security": [],
+        "responses": {
+          "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/HealthResponse" } } } }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LearnLab — Quiz Builder</title>
+<style>
+:root{
+  --bg:#f8fafc; --surface:#ffffff; --border:#e2e8f0; --border-strong:#cbd5e1;
+  --text:#0f172a; --text-muted:#64748b;
+  --primary:#2563eb; --primary-hover:#1d4ed8; --primary-light:#dbeafe;
+  --success:#16a34a; --success-light:#dcfce7;
+  --danger:#dc2626; --danger-light:#fee2e2;
+  --radius:8px; --shadow:0 1px 2px 0 rgb(0 0 0 / 0.06);
+  --focus:0 0 0 3px rgb(37 99 235 / 0.35);
+}
+*{box-sizing:border-box;}
+body{margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--text); font-size:15px; line-height:1.5;}
+.topbar{background:var(--surface); border-bottom:1px solid var(--border); padding:16px 24px; display:flex; align-items:center; justify-content:space-between;}
+.brand{font-weight:700; font-size:18px;}
+.breadcrumb{font-size:13px; color:var(--text-muted);}
+.breadcrumb a{color:var(--primary); text-decoration:none;}
+.container{max-width:860px; margin:0 auto; padding:28px 24px 60px;}
+h1{margin:0 0 4px; font-size:22px; font-weight:700;}
+.subtitle{color:var(--text-muted); font-size:14px; margin:4px 0 24px;}
+.question-card{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:20px; box-shadow:var(--shadow); margin-bottom:16px;}
+.q-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;}
+.q-head h2{font-size:15px; margin:0;}
+.type-badge{font-size:11px; font-weight:700; text-transform:uppercase; background:var(--primary-light); color:var(--primary-hover); padding:2px 8px; border-radius:6px;}
+.order-chip{font-size:11px; color:var(--text-muted); background:var(--bg); border:1px solid var(--border-strong); border-radius:6px; padding:1px 7px; margin-left:8px;}
+label{display:block; font-size:13px; font-weight:500; margin-bottom:4px;}
+.field{margin-bottom:12px;}
+input,select,textarea{width:100%; padding:8px 11px; border:1px solid var(--border-strong); border-radius:var(--radius); font-size:14px; font-family:inherit;}
+input:focus,select:focus,textarea:focus{outline:none; box-shadow:var(--focus); border-color:var(--primary);}
+.options-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;}
+.option-row{display:flex; align-items:center; gap:8px;}
+.option-row input[type="radio"]{width:auto;}
+.option-row input[type="text"]{flex:1;}
+.correct-label{font-size:11px; color:var(--success); font-weight:700;}
+.tf-row{display:flex; gap:20px; margin-bottom:10px;}
+.tf-row label{display:flex; align-items:center; gap:6px; font-size:14px; font-weight:400;}
+.tf-row input{width:auto;}
+.q-actions{display:flex; justify-content:flex-end; gap:8px; margin-top:4px;}
+.btn{display:inline-flex; align-items:center; gap:6px; border:1px solid transparent; border-radius:var(--radius); padding:8px 16px; font-size:13px; font-weight:600; cursor:pointer; background:var(--primary); color:#fff;}
+.btn:hover{background:var(--primary-hover);}
+.btn:focus-visible{outline:none; box-shadow:var(--focus);}
+.btn.secondary{background:var(--surface); color:var(--text); border-color:var(--border-strong);}
+.btn.secondary:hover{background:var(--bg);}
+.btn.danger{background:var(--surface); color:var(--danger); border-color:#fecaca;}
+.add-question-bar{display:flex; gap:10px; margin:20px 0;}
+.quiz-meta{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:18px 20px; margin-bottom:20px; box-shadow:var(--shadow); display:flex; justify-content:space-between; align-items:center;}
+.quiz-meta .count{font-size:13px; color:var(--text-muted);}
+.banner{display:flex; gap:8px; align-items:center; padding:10px 14px; border-radius:8px; font-size:13px; margin-bottom:16px; background:var(--danger-light); color:#b91c1c; border:1px solid #fecaca;}
+.note{font-size:12px; color:var(--text-muted); font-style:italic; margin-top:6px;}
+[hidden]{display:none !important;}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">LearnLab</div>
+  <div class="breadcrumb"><a href="#">Intro to Python</a> / Your First Script / Quiz Builder</div>
+</header>
+
+<main class="container">
+  <h1>Quiz Builder</h1>
+  <p class="subtitle">Python Basics Check &middot; Lesson: Your First Script</p>
+
+  <div class="banner" id="not-editable-banner" hidden>
+    <strong data-code="COURSE_NOT_EDITABLE">Quiz questions cannot be edited after the course is published.</strong>
+  </div>
+
+  <div class="quiz-meta">
+    <div><strong>Quiz title:</strong> Python Basics Check</div>
+    <div class="count" id="question-count">2 questions &middot; <span data-code="question_count">question_count: 2</span></div>
+  </div>
+
+  <section id="question-list" aria-label="Questions">
+    <article class="question-card" data-question-id="qq1">
+      <div class="q-head">
+        <h2>Question 1 <span class="order-chip">order 1</span></h2>
+        <span class="type-badge">MCQ</span>
+      </div>
+      <div class="field">
+        <label for="q1-text">Question text</label>
+        <input type="text" id="q1-text" value="Which keyword defines a function?">
+      </div>
+      <div class="options-grid">
+        <div class="option-row"><input type="radio" name="q1-correct" id="q1-a" checked><label for="q1-a" style="margin:0;">A. def</label><span class="correct-label">correct</span></div>
+        <div class="option-row"><input type="radio" name="q1-correct" id="q1-b"><label for="q1-b" style="margin:0;">B. func</label></div>
+        <div class="option-row"><input type="radio" name="q1-correct" id="q1-c"><label for="q1-c" style="margin:0;">C. lambda</label></div>
+        <div class="option-row"><input type="radio" name="q1-correct" id="q1-d"><label for="q1-d" style="margin:0;">D. fn</label></div>
+      </div>
+      <p class="note">correct_answer is sent on create but never returned by GET /api/quizzes/{quiz_id}/questions to learners.</p>
+      <div class="q-actions">
+        <button class="btn danger" title="Delete question">Delete</button>
+        <button class="btn secondary" title="Edit locally before saving">Edit</button>
+      </div>
+    </article>
+
+    <article class="question-card" data-question-id="qq2">
+      <div class="q-head">
+        <h2>Question 2 <span class="order-chip">order 2</span></h2>
+        <span class="type-badge">TRUE_FALSE</span>
+      </div>
+      <div class="field">
+        <label for="q2-text">Question text</label>
+        <input type="text" id="q2-text" value="Python is a statically typed language.">
+      </div>
+      <div class="tf-row">
+        <label><input type="radio" name="q2-correct" id="q2-true"> True</label>
+        <label><input type="radio" name="q2-correct" id="q2-false" checked> False</label>
+      </div>
+      <span class="correct-label">correct: False</span>
+      <div class="q-actions">
+        <button class="btn danger" title="Delete question">Delete</button>
+        <button class="btn secondary" title="Edit locally before saving">Edit</button>
+      </div>
+    </article>
+  </section>
+
+  <div class="add-question-bar">
+    <button class="btn secondary" id="add-mcq" title="POST /api/quizzes/{quiz_id}/questions {type: MCQ}" data-api="POST /api/quizzes/{quiz_id}/questions">+ Add MCQ question</button>
+    <button class="btn secondary" id="add-tf" title="POST /api/quizzes/{quiz_id}/questions {type: TRUE_FALSE}" data-api="POST /api/quizzes/{quiz_id}/questions">+ Add True/False question</button>
+  </div>
+
+  <!-- New question form template (hidden, shown on add) -->
+  <article class="question-card" id="new-mcq-form" hidden>
+    <div class="q-head"><h2>New question <span class="order-chip">order 3</span></h2><span class="type-badge">MCQ</span></div>
+    <div class="field"><label for="new-q-text">Question text</label><input type="text" id="new-q-text" placeholder="Enter the question"></div>
+    <div class="options-grid">
+      <div class="option-row"><input type="radio" name="new-correct" id="new-a" checked><label for="new-a" style="margin:0;">A. </label><input type="text" placeholder="Option A text"></div>
+      <div class="option-row"><input type="radio" name="new-correct" id="new-b"><label for="new-b" style="margin:0;">B. </label><input type="text" placeholder="Option B text"></div>
+      <div class="option-row"><input type="radio" name="new-correct" id="new-c"><label for="new-c" style="margin:0;">C. </label><input type="text" placeholder="Option C text"></div>
+      <div class="option-row"><input type="radio" name="new-correct" id="new-d"><label for="new-d" style="margin:0;">D. </label><input type="text" placeholder="Option D text"></div>
+    </div>
+    <div class="q-actions">
+      <button class="btn secondary" id="cancel-new">Cancel</button>
+      <button class="btn" title="POST /api/quizzes/{quiz_id}/questions">Save question</button>
+    </div>
+  </article>
+
+  <div style="text-align:center; margin-top:20px;">
+    <button type="button" class="btn secondary" id="toggle-locked" style="font-size:12px;">Toggle "published course" locked state</button>
+  </div>
+</main>
+
+<script>
+document.getElementById('add-mcq').addEventListener('click', () => {
+  document.getElementById('new-mcq-form').hidden = false;
+});
+document.getElementById('cancel-new').addEventListener('click', () => {
+  document.getElementById('new-mcq-form').hidden = true;
+});
+document.getElementById('add-tf').addEventListener('click', () => {
+  alert('Adds a TRUE_FALSE question card with a True/False radio pair, same pattern as Question 2 above.');
+});
+
+const banner = document.getElementById('not-editable-banner');
+document.getElementById('toggle-locked').addEventListener('click', () => {
+  banner.hidden = !banner.hidden;
+  document.querySelectorAll('#add-mcq, #add-tf').forEach(b => b.disabled = !banner.hidden);
+  document.querySelectorAll('.q-actions button').forEach(b => b.disabled = !banner.hidden);
+});
+</script>
+</body>
+</html>

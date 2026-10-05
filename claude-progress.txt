@@ -1,0 +1,69 @@
+=== LearnLab Session 0 ===
+date: 2026-10-05T00:00:00Z
+mode: none (not yet started)
+groups_completed: []
+groups_remaining: []
+current_group: none
+current_stories: []
+sprint_contract: none
+last_commit: none
+features_passing: 0 / 0
+coverage: 0%
+learned_rules: 0
+blocked_stories: none
+errors: none
+next_action: Run /brd to create Business Requirements Document
+
+---
+
+## Pipeline Status
+
+/brd:        not started
+/spec:       not started
+/design:     not started
+/implement:  not started
+/test:       not started
+/evaluate:   not started
+/review:     not started
+/auto:       not started
+
+---
+
+## Notes
+
+- Project initialized with Python 3.12 + FastAPI backend, React 18 + Vite frontend
+- SQLite database (file-based, persistent)
+- pytest + Vitest for unit tests, Playwright for E2E
+- 7 harness agents + 7 project-specific agents configured
+- 6 project-specific skills, 4 commands, 5 hooks available
+- GitLab CI configured for build/test/merge workflow
+- All official plugins enabled (code-review, commit-commands, security-guidance, etc.)
+- PR-only merges required (no direct commits to main)
+- Harness workflow mandatory: Generator → Evaluator → ratchet → PR
+
+---
+
+## AC Tracking (Target: 10/10)
+
+AC-01 (Enrollment):            [ ] not started
+AC-02 (Course Creation):       [ ] not started
+AC-03 (Content Authoring):     [ ] not started
+AC-04 (Publication):           [ ] not started
+AC-05 (Quiz Engine):           [ ] not started
+AC-06 (Multi-Attempt):         [ ] not started
+AC-07 (Progress Tracking):     [ ] not started
+AC-08 (State Machine):         [ ] not started
+AC-09 (Instructor Analytics):  [ ] not started
+AC-10 (Admin Console):         [ ] not started
+
+---
+
+## Test Coverage Tracking (Target: ≥80%)
+
+Backend:  0% (0 tests)
+Frontend: 0% (0 tests)
+E2E:      0% (0 tests)
+
+---
+
+Reminder: See docs/business-case.md and specs/app_spec.md for full requirements.

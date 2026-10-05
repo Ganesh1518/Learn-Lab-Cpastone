@@ -1,0 +1,1345 @@
+[
+  {
+    "id": "F001",
+    "category": "functional",
+    "story": "E1-S1",
+    "group": "A",
+    "description": "User registration endpoint rejects duplicate email with DUPLICATE_EMAIL error",
+    "steps": [
+      "POST /api/auth/register with email test@example.com",
+      "POST /api/auth/register again with same email test@example.com",
+      "Assert second request returns 400 Bad Request",
+      "Assert error code is DUPLICATE_EMAIL"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F002",
+    "category": "functional",
+    "story": "E1-S1",
+    "group": "A",
+    "description": "Valid user registration creates user with learner role and returns 201",
+    "steps": [
+      "POST /api/auth/register with valid email, password, name",
+      "Assert response status is 201 Created",
+      "Assert response contains user_id (UUID format)",
+      "Assert response contains email matching request",
+      "Assert response contains role=learner"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F003",
+    "category": "functional",
+    "story": "E1-S1",
+    "group": "A",
+    "description": "User registration assigns default role learner when role not specified",
+    "steps": [
+      "POST /api/auth/register with email, password, name (no role field)",
+      "GET /api/users/{user_id}",
+      "Assert role field equals learner"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F004",
+    "category": "security",
+    "story": "E1-S1",
+    "group": "A",
+    "description": "User password is hashed and never returned in response",
+    "steps": [
+      "POST /api/auth/register with password=mysecretpass",
+      "Assert response body does NOT contain plaintext password",
+      "Assert response body does NOT contain password_hash field",
+      "GET /api/users/{user_id} with admin token",
+      "Assert response does NOT include password or password_hash"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F005",
+    "category": "functional",
+    "story": "E1-S1",
+    "group": "A",
+    "description": "User registration rejects invalid email format",
+    "steps": [
+      "POST /api/auth/register with email=notanemail (no @)",
+      "Assert response returns 400 Bad Request",
+      "Assert error code is INVALID_EMAIL_FORMAT"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F006",
+    "category": "functional",
+    "story": "E1-S1",
+    "group": "A",
+    "description": "User registration rejects password shorter than 8 characters",
+    "steps": [
+      "POST /api/auth/register with password=short (6 chars)",
+      "Assert response returns 400 Bad Request",
+      "Assert error code is PASSWORD_TOO_SHORT"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F007",
+    "category": "functional",
+    "story": "E1-S2",
+    "group": "A",
+    "description": "Valid login returns JWT bearer token with user claims",
+    "steps": [
+      "POST /api/auth/register with email=user@test.com, password=validpass123",
+      "POST /api/auth/login with same email and password",
+      "Assert response status is 200 OK",
+      "Assert response contains access_token (JWT format)",
+      "Decode JWT and assert payload contains user_id, email, role"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F008",
+    "category": "security",
+    "story": "E1-S2",
+    "group": "A",
+    "description": "Login rejects invalid password with INVALID_CREDENTIALS error",
+    "steps": [
+      "POST /api/auth/register with email=user@test.com, password=correct123",
+      "POST /api/auth/login with email=user@test.com, password=wrong123",
+      "Assert response status is 401 Unauthorized",
+      "Assert error code is INVALID_CREDENTIALS"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F009",
+    "category": "security",
+    "story": "E1-S2",
+    "group": "A",
+    "description": "Login rejects non-existent email without revealing user existence",
+    "steps": [
+      "POST /api/auth/login with email=nonexistent@test.com, password=anypassword",
+      "Assert response status is 401 Unauthorized",
+      "Assert error code is INVALID_CREDENTIALS (same as wrong password)",
+      "Verify error message does not say 'user not found' or 'invalid email'"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F010",
+    "category": "functional",
+    "story": "E1-S2",
+    "group": "A",
+    "description": "JWT token payload contains user_id, email, and role claims",
+    "steps": [
+      "POST /api/auth/login with valid credentials",
+      "Extract JWT from response",
+      "Decode JWT (without verification for inspection)",
+      "Assert payload.user_id is UUID",
+      "Assert payload.email is present",
+      "Assert payload.role is one of [learner, instructor, admin]"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F011",
+    "category": "functional",
+    "story": "E1-S2",
+    "group": "A",
+    "description": "JWT token includes expiration claim with 24-hour default",
+    "steps": [
+      "POST /api/auth/login",
+      "Extract JWT token",
+      "Decode JWT and check exp claim",
+      "Calculate exp - iat (expiration minus issued-at)",
+      "Assert difference is approximately 86400 seconds (24 hours)"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F012",
+    "category": "functional",
+    "story": "E1-S2",
+    "group": "A",
+    "description": "Login rejects request missing email or password field",
+    "steps": [
+      "POST /api/auth/login with only email (no password)",
+      "Assert response status is 400 Bad Request",
+      "Assert error code is MISSING_FIELD"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F013",
+    "category": "security",
+    "story": "E1-S3",
+    "group": "A",
+    "description": "Learner cannot view other learners' progress data",
+    "steps": [
+      "Register learner1 and learner2",
+      "Login as learner1",
+      "Attempt GET /api/learners/{learner2_id}/progress",
+      "Assert response status is 403 Forbidden",
+      "Assert error code is FORBIDDEN_RESOURCE_ACCESS"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F014",
+    "category": "security",
+    "story": "E1-S3",
+    "group": "A",
+    "description": "Instructor cannot view other instructors' courses",
+    "steps": [
+      "Register instructor1 and instructor2",
+      "instructor1 creates course1",
+      "Login as instructor2",
+      "Attempt GET /api/courses/{course1_id}",
+      "Assert response status is 403 Forbidden"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F015",
+    "category": "security",
+    "story": "E1-S3",
+    "group": "A",
+    "description": "Client-supplied role parameter is ignored; JWT role only",
+    "steps": [
+      "Register user with role=learner",
+      "POST /api/admin/users with header role=admin or body role=admin",
+      "Assert request is rejected with 403 Forbidden",
+      "Verify system checks JWT role, not client-supplied role"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F016",
+    "category": "security",
+    "story": "E1-S3",
+    "group": "A",
+    "description": "Unauthorized API requests without JWT return 401",
+    "steps": [
+      "GET /api/courses (with no Authorization header)",
+      "Assert response status is 401 Unauthorized",
+      "POST /api/auth/register (no auth required, should succeed)"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F017",
+    "category": "security",
+    "story": "E1-S3",
+    "group": "A",
+    "description": "Service layer re-validates authorization independently",
+    "steps": [
+      "Verify service method checks user_id from JWT token independently",
+      "Verify resource ownership checked at service layer",
+      "Verify API layer authorization does NOT bypass service-layer checks"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F018",
+    "category": "security",
+    "story": "E1-S3",
+    "group": "A",
+    "description": "Non-admin user cannot access admin endpoints",
+    "steps": [
+      "Register non-admin user and login",
+      "Attempt POST /api/admin/users with valid JWT",
+      "Assert response status is 403 Forbidden",
+      "Assert error code is ADMIN_ROLE_REQUIRED"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F019",
+    "category": "functional",
+    "story": "E5-S3",
+    "group": "A",
+    "description": "User creation is logged in audit trail",
+    "steps": [
+      "POST /api/auth/register with valid user data",
+      "Query audit_logs table",
+      "Assert entry exists with entity_type=user, action=created, timestamp"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F020",
+    "category": "functional",
+    "story": "E5-S3",
+    "group": "A",
+    "description": "Course state changes are logged in audit trail",
+    "steps": [
+      "Create course and transition state DRAFT -> PUBLISHED",
+      "Query audit_logs for course entity",
+      "Assert entry with action=published, old_state=DRAFT, new_state=PUBLISHED, timestamp"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F021",
+    "category": "security",
+    "story": "E5-S3",
+    "group": "A",
+    "description": "Audit logs never contain plaintext PII",
+    "steps": [
+      "Perform various actions (registration, enrollment, quiz submission)",
+      "Inspect audit_logs entries",
+      "Assert no plaintext email addresses in logs",
+      "Assert no plaintext names in logs",
+      "Assert no plaintext passwords or tokens"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F022",
+    "category": "compliance",
+    "story": "E5-S3",
+    "group": "A",
+    "description": "Audit logs are immutable and INSERT-only",
+    "steps": [
+      "Query database to verify audit_logs table structure",
+      "Attempt UPDATE on audit_log entry at database level",
+      "Assert UPDATE fails (database constraint or code-level prevention)",
+      "Attempt DELETE on audit_log entry",
+      "Assert DELETE fails"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F023",
+    "category": "functional",
+    "story": "E5-S3",
+    "group": "A",
+    "description": "Audit logs include structured JSON with correlation IDs",
+    "steps": [
+      "Perform an action that generates audit log",
+      "Query audit_logs entry",
+      "Assert log is valid JSON",
+      "Assert includes correlation_id field for tracing"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F024",
+    "category": "functional",
+    "story": "E2-S1",
+    "group": "B",
+    "description": "Instructor can create course with metadata",
+    "steps": [
+      "Register and login as instructor",
+      "POST /api/courses with title, description, category, difficulty",
+      "Assert response status is 201 Created",
+      "Assert response includes course_id (UUID), state=DRAFT"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F025",
+    "category": "functional",
+    "story": "E2-S1",
+    "group": "B",
+    "description": "New course starts in DRAFT state and not visible to learners",
+    "steps": [
+      "Instructor creates course",
+      "Login as different learner",
+      "GET /api/courses (course catalog)",
+      "Assert newly created course NOT in response"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F026",
+    "category": "functional",
+    "story": "E2-S1",
+    "group": "B",
+    "description": "Course creation requires category field",
+    "steps": [
+      "Login as instructor",
+      "POST /api/courses without category field",
+      "Assert response status is 400 Bad Request",
+      "Assert error code is MISSING_FIELD"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F027",
+    "category": "functional",
+    "story": "E2-S1",
+    "group": "B",
+    "description": "Course includes difficulty level enum",
+    "steps": [
+      "Instructor creates course with difficulty=beginner",
+      "GET /api/courses/{course_id}",
+      "Assert difficulty field equals beginner",
+      "Attempt creation with invalid difficulty=expert",
+      "Assert returns 400 Bad Request"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F028",
+    "category": "functional",
+    "story": "E2-S1",
+    "group": "B",
+    "description": "Course created_by field set to authenticated instructor",
+    "steps": [
+      "Login as instructor1, create course1",
+      "Query courses table for course1",
+      "Assert created_by = instructor1.user_id",
+      "Verify only instructor1 can edit course1"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F029",
+    "category": "functional",
+    "story": "E2-S1",
+    "group": "B",
+    "description": "Course includes created_at and updated_at timestamps",
+    "steps": [
+      "Instructor creates course",
+      "GET /api/courses/{course_id}",
+      "Assert response includes created_at (ISO8601 datetime)",
+      "Assert response includes updated_at (ISO8601 datetime)",
+      "Assert created_at equals updated_at (both are creation time)"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F030",
+    "category": "functional",
+    "story": "E2-S2",
+    "group": "B",
+    "description": "Instructor can add module to course",
+    "steps": [
+      "Instructor creates course",
+      "POST /api/courses/{course_id}/modules with title, order",
+      "Assert response status is 201 Created",
+      "Assert response includes module_id"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F031",
+    "category": "functional",
+    "story": "E2-S2",
+    "group": "B",
+    "description": "Instructor can add lesson to module",
+    "steps": [
+      "Instructor creates course and module",
+      "POST /api/courses/{course_id}/modules/{module_id}/lessons with title, content, order",
+      "Assert response status is 201 Created",
+      "Assert response includes lesson_id"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F032",
+    "category": "functional",
+    "story": "E2-S2",
+    "group": "B",
+    "description": "Modules are returned in order ascending",
+    "steps": [
+      "Create 3 modules with order=3, order=1, order=2",
+      "GET /api/courses/{course_id}/modules",
+      "Assert modules returned sorted by order: [1, 2, 3]"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F033",
+    "category": "functional",
+    "story": "E2-S2",
+    "group": "B",
+    "description": "Lessons are returned in order ascending",
+    "steps": [
+      "Create 3 lessons with order=2, order=1, order=3",
+      "GET /api/courses/{course_id}/modules/{module_id}/lessons",
+      "Assert lessons returned sorted by order: [1, 2, 3]"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F034",
+    "category": "functional",
+    "story": "E2-S2",
+    "group": "B",
+    "description": "Lesson content supports plain text and URLs",
+    "steps": [
+      "Create lesson with content='Check this video: https://example.com/video.mp4'",
+      "GET /api/courses/{course_id}/modules/{module_id}/lessons/{lesson_id}",
+      "Assert content returned as-is without modification"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F035",
+    "category": "functional",
+    "story": "E2-S2",
+    "group": "B",
+    "description": "Cannot add modules to published course",
+    "steps": [
+      "Instructor creates course and modules, publishes it",
+      "Attempt POST /api/courses/{course_id}/modules",
+      "Assert response status is 409 Conflict",
+      "Assert error code is COURSE_NOT_EDITABLE"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F036",
+    "category": "functional",
+    "story": "E2-S3",
+    "group": "B",
+    "description": "Instructor can publish DRAFT course",
+    "steps": [
+      "Instructor creates course with modules and lessons",
+      "PATCH /api/courses/{course_id}/state with state=PUBLISHED",
+      "Assert response status is 200 OK",
+      "Assert response includes state=PUBLISHED"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F037",
+    "category": "functional",
+    "story": "E2-S3",
+    "group": "B",
+    "description": "Published course is visible to learners",
+    "steps": [
+      "Instructor publishes course",
+      "Login as learner",
+      "GET /api/courses",
+      "Assert published course appears in response"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F038",
+    "category": "functional",
+    "story": "E2-S3",
+    "group": "B",
+    "description": "Admin can unpublish PUBLISHED course",
+    "steps": [
+      "Admin publishes course (or instructor publishes)",
+      "Admin PATCH /api/courses/{course_id}/state with state=UNPUBLISHED",
+      "Assert response status is 200 OK",
+      "Assert state=UNPUBLISHED"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F039",
+    "category": "functional",
+    "story": "E2-S3",
+    "group": "B",
+    "description": "Unpublished course hides from course catalog but preserves enrollments",
+    "steps": [
+      "Publish course and learner enrolls",
+      "Admin unpublishes course",
+      "Login as learner",
+      "GET /api/courses - course should NOT appear",
+      "GET /api/learner/enrollments - enrollment should still exist"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F040",
+    "category": "functional",
+    "story": "E2-S3",
+    "group": "B",
+    "description": "Admin can archive UNPUBLISHED course",
+    "steps": [
+      "Course in UNPUBLISHED state",
+      "PATCH /api/courses/{course_id}/state with state=ARCHIVED",
+      "Assert response status is 200 OK",
+      "Assert state=ARCHIVED"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F041",
+    "category": "functional",
+    "story": "E2-S3",
+    "group": "B",
+    "description": "Invalid state transitions are rejected",
+    "steps": [
+      "Course in DRAFT state",
+      "Attempt PATCH with state=ARCHIVED (skipping PUBLISHED and UNPUBLISHED)",
+      "Assert response status is 409 Conflict",
+      "Assert error code is INVALID_COURSE_STATE_TRANSITION"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F042",
+    "category": "functional",
+    "story": "E2-S3",
+    "group": "B",
+    "description": "No reverse state transitions allowed",
+    "steps": [
+      "Publish course (DRAFT -> PUBLISHED)",
+      "Attempt PATCH with state=DRAFT",
+      "Assert response status is 409 Conflict",
+      "Verify one-way state machine enforced"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F043",
+    "category": "functional",
+    "story": "E3-S1",
+    "group": "B",
+    "description": "List published courses endpoint returns PUBLISHED courses only",
+    "steps": [
+      "Create multiple courses in DRAFT, PUBLISHED, UNPUBLISHED states",
+      "GET /api/courses",
+      "Assert response includes only PUBLISHED courses",
+      "Assert response excludes DRAFT, UNPUBLISHED, ARCHIVED courses"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F044",
+    "category": "functional",
+    "story": "E3-S1",
+    "group": "B",
+    "description": "Search courses by title/keyword (case-insensitive)",
+    "steps": [
+      "Create courses with titles 'Python Basics', 'Advanced JavaScript', 'Web Development'",
+      "GET /api/courses?search=python",
+      "Assert returns only 'Python Basics'",
+      "GET /api/courses?search=PYTHON",
+      "Assert case-insensitive search works"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F045",
+    "category": "functional",
+    "story": "E3-S1",
+    "group": "B",
+    "description": "Filter courses by category",
+    "steps": [
+      "Create courses with category='programming', category='design'",
+      "GET /api/courses?category=programming",
+      "Assert returns only programming courses",
+      "GET /api/courses?category=design",
+      "Assert returns only design courses"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F046",
+    "category": "functional",
+    "story": "E3-S1",
+    "group": "B",
+    "description": "Filter courses by difficulty",
+    "steps": [
+      "Create courses with difficulty=beginner, intermediate, advanced",
+      "GET /api/courses?difficulty=intermediate",
+      "Assert returns only intermediate courses"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F047",
+    "category": "functional",
+    "story": "E3-S1",
+    "group": "B",
+    "description": "Pagination support with page and limit parameters",
+    "steps": [
+      "Create 25 courses",
+      "GET /api/courses?page=1&limit=10",
+      "Assert response includes 10 courses",
+      "Assert response includes total_count=25",
+      "GET /api/courses?page=2&limit=10",
+      "Assert response includes next 10 courses (offset 10)"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F048",
+    "category": "functional",
+    "story": "E3-S1",
+    "group": "B",
+    "description": "Course catalog response includes enrollment button status",
+    "steps": [
+      "Learner browses course catalog",
+      "GET /api/courses",
+      "For unenrolled course, assert enrollment_button_enabled=true",
+      "Learner enrolls in a course",
+      "GET /api/courses",
+      "For enrolled course, assert enrollment_button_enabled=false"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F049",
+    "category": "functional",
+    "story": "E4-S1",
+    "group": "B",
+    "description": "Instructor can create quiz for lesson",
+    "steps": [
+      "Instructor creates course with lesson",
+      "POST /api/courses/{course_id}/lessons/{lesson_id}/quiz with title",
+      "Assert response status is 201 Created",
+      "Assert response includes quiz_id"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F050",
+    "category": "functional",
+    "story": "E4-S1",
+    "group": "B",
+    "description": "Instructor can add MCQ question to quiz",
+    "steps": [
+      "Create quiz",
+      "POST /api/quizzes/{quiz_id}/questions with type=MCQ, text, options=[A,B,C,D], correct_answer=B",
+      "Assert response status is 201 Created",
+      "Assert response includes question_id"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F051",
+    "category": "functional",
+    "story": "E4-S1",
+    "group": "B",
+    "description": "Instructor can add TRUE_FALSE question to quiz",
+    "steps": [
+      "Create quiz",
+      "POST /api/quizzes/{quiz_id}/questions with type=TRUE_FALSE, text, correct_answer=true",
+      "Assert response status is 201 Created",
+      "Assert response includes question_id"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F052",
+    "category": "functional",
+    "story": "E4-S1",
+    "group": "B",
+    "description": "Questions are returned in order ascending",
+    "steps": [
+      "Add 3 questions with order=2, order=1, order=3",
+      "GET /api/quizzes/{quiz_id}/questions",
+      "Assert questions returned sorted by order: [1, 2, 3]"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F053",
+    "category": "functional",
+    "story": "E4-S1",
+    "group": "B",
+    "description": "Empty quiz detected and marked incomplete",
+    "steps": [
+      "Create quiz without adding questions",
+      "GET /api/quizzes/{quiz_id}",
+      "Assert question_count=0",
+      "Assert quiz.is_complete=false or similar flag"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F054",
+    "category": "functional",
+    "story": "E4-S1",
+    "group": "B",
+    "description": "Cannot edit quiz after course is published",
+    "steps": [
+      "Create quiz, publish course",
+      "Attempt POST /api/quizzes/{quiz_id}/questions",
+      "Assert response status is 409 Conflict",
+      "Assert error code is COURSE_NOT_EDITABLE"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F055",
+    "category": "functional",
+    "story": "E3-S2",
+    "group": "C",
+    "description": "Learner can enroll in PUBLISHED course",
+    "steps": [
+      "Publish course",
+      "Login as learner",
+      "POST /api/enrollments with course_id",
+      "Assert response status is 201 Created",
+      "Assert response includes enrollment_id, learner_id, course_id"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F056",
+    "category": "functional",
+    "story": "E3-S2",
+    "group": "C",
+    "description": "Duplicate enrollment is prevented",
+    "steps": [
+      "Learner enrolls in course",
+      "Attempt second enrollment in same course",
+      "Assert response status is 409 Conflict",
+      "Assert error code is DUPLICATE_ENROLLMENT"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F057",
+    "category": "functional",
+    "story": "E3-S2",
+    "group": "C",
+    "description": "Enrollment only allowed for PUBLISHED courses",
+    "steps": [
+      "Create DRAFT course",
+      "Login as learner",
+      "Attempt POST /api/enrollments with draft course_id",
+      "Assert response status is 409 Conflict",
+      "Assert error code is ENROLLMENT_NOT_ALLOWED"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F058",
+    "category": "functional",
+    "story": "E3-S2",
+    "group": "C",
+    "description": "Enrollment creates initial progress snapshot",
+    "steps": [
+      "Learner enrolls in published course",
+      "Query progress_snapshots table",
+      "Assert entry created with progress_percentage=0, progress_band=0-25"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F059",
+    "category": "functional",
+    "story": "E3-S2",
+    "group": "C",
+    "description": "Instructor can see enrolled learner in course",
+    "steps": [
+      "Instructor publishes course",
+      "Learner enrolls",
+      "Login as instructor",
+      "GET /api/courses/{course_id}/learners",
+      "Assert learner appears in response"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F060",
+    "category": "compliance",
+    "story": "E3-S2",
+    "group": "C",
+    "description": "Enrollment records are immutable",
+    "steps": [
+      "Create enrollment",
+      "Attempt to update enrollment record at database level",
+      "Assert UPDATE fails (no API endpoint for update)",
+      "Verify enrollment records INSERT-only"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F061",
+    "category": "functional",
+    "story": "E5-S1",
+    "group": "C",
+    "description": "Learner can mark lesson complete",
+    "steps": [
+      "Learner enrolls in course with 5 lessons",
+      "POST /api/enrollments/{enrollment_id}/lessons/{lesson_id}/complete",
+      "Assert response status is 201 Created",
+      "Assert response includes completion_id, learner_id, lesson_id"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F062",
+    "category": "functional",
+    "story": "E5-S1",
+    "group": "C",
+    "description": "Lesson completion is idempotent",
+    "steps": [
+      "Learner marks lesson complete",
+      "POST same lesson completion again",
+      "Assert response status is 200 OK",
+      "Assert only one logical completion exists (UNIQUE constraint enforced)"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F063",
+    "category": "functional",
+    "story": "E5-S1",
+    "group": "C",
+    "description": "Progress percentage is computed correctly",
+    "steps": [
+      "Learner completes 3 out of 10 lessons",
+      "GET /api/enrollments/{enrollment_id}/progress",
+      "Assert progress_percentage=30 (3/10 * 100)"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F064",
+    "category": "functional",
+    "story": "E5-S1",
+    "group": "C",
+    "description": "Progress band assigned correctly",
+    "steps": [
+      "Learner completes 6 out of 20 lessons (30% progress)",
+      "GET /api/enrollments/{enrollment_id}/progress",
+      "Assert progress_band=25-50",
+      "Complete 25 out of 20 lessons... (test boundary condition at each band)"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F065",
+    "category": "functional",
+    "story": "E5-S1",
+    "group": "C",
+    "description": "Progress snapshot is pre-computed on completion",
+    "steps": [
+      "Learner marks lesson complete",
+      "Query progress_snapshots table",
+      "Assert new snapshot created immediately (not computed on-demand)",
+      "Assert snapshot includes progress_percentage, progress_band"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F066",
+    "category": "compliance",
+    "story": "E5-S1",
+    "group": "C",
+    "description": "Lesson completions are immutable",
+    "steps": [
+      "Learner marks lesson complete",
+      "Attempt UPDATE on lesson_completion record",
+      "Assert UPDATE fails (INSERT-only enforcement)",
+      "Verify lesson_completions table has no UPDATE operation"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F067",
+    "category": "functional",
+    "story": "E4-S2",
+    "group": "D",
+    "description": "Learner can submit quiz with answers",
+    "steps": [
+      "Learner enrolls and accesses quiz with 5 questions",
+      "POST /api/quizzes/{quiz_id}/attempts with answers={Q1: A, Q2: B, ...}",
+      "Assert response status is 201 Created",
+      "Assert response includes attempt_id, score (integer 0-100)"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F068",
+    "category": "functional",
+    "story": "E4-S2",
+    "group": "D",
+    "description": "Deterministic integer grading (7/10 = 70%)",
+    "steps": [
+      "Quiz has 10 questions, learner answers 7 correctly",
+      "Submit quiz attempt",
+      "Assert score=70 (integer, not 70.0 or 7/10)"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F069",
+    "category": "functional",
+    "story": "E4-S2",
+    "group": "D",
+    "description": "Zero score is valid (0% correct answers)",
+    "steps": [
+      "Learner submits quiz with all answers incorrect",
+      "Assert score=0",
+      "Verify 0 is not treated as error or special failure state"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F070",
+    "category": "functional",
+    "story": "E4-S2",
+    "group": "D",
+    "description": "Best score is retained across multiple attempts",
+    "steps": [
+      "Learner submits quiz, scores 70",
+      "Learner attempts again, scores 50",
+      "GET /api/quizzes/{quiz_id}/attempts?learner_id={id}&best=true",
+      "Assert best_attempt.score=70 (not 50)"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F071",
+    "category": "functional",
+    "story": "E4-S2",
+    "group": "D",
+    "description": "Score displayed immediately after submission",
+    "steps": [
+      "Learner submits quiz",
+      "POST response includes score field",
+      "Assert no wait/processing delay; score visible instantly"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F072",
+    "category": "functional",
+    "story": "E4-S2",
+    "group": "D",
+    "description": "Correct answers revealed after submission",
+    "steps": [
+      "Before submission, attempt GET /api/quizzes/{quiz_id} for answers",
+      "Assert correct_answers field is empty or null",
+      "Submit quiz",
+      "GET /api/quizzes/{quiz_id}/attempts/{attempt_id}",
+      "Assert correct_answers array shows correct answer per question"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F073",
+    "category": "compliance",
+    "story": "E4-S2",
+    "group": "D",
+    "description": "Quiz attempts are immutable",
+    "steps": [
+      "Learner submits quiz",
+      "Attempt UPDATE on quiz_attempt record",
+      "Assert UPDATE fails (INSERT-only enforcement)",
+      "Verify no API endpoint to modify attempt"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F074",
+    "category": "functional",
+    "story": "E5-S2",
+    "group": "D",
+    "description": "Instructor views learner progress by progress band",
+    "steps": [
+      "Instructor has course with 10 enrolled learners",
+      "GET /api/courses/{course_id}/analytics",
+      "Assert response includes learner_count_by_band {0-25: n, 25-50: n, 50-75: n, 75-100: n}"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F075",
+    "category": "functional",
+    "story": "E5-S2",
+    "group": "D",
+    "description": "Instructor views enrolled learner list with progress",
+    "steps": [
+      "GET /api/courses/{course_id}/learners",
+      "Assert response includes array of enrolled learners",
+      "Each learner includes email, name, current_progress_percentage, progress_band, enrollment_date"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F076",
+    "category": "functional",
+    "story": "E5-S2",
+    "group": "D",
+    "description": "Admin views system enrollment analytics",
+    "steps": [
+      "Admin GET /api/admin/analytics",
+      "Assert response includes total_enrollments, total_courses, total_learners, total_instructors"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F077",
+    "category": "functional",
+    "story": "E5-S2",
+    "group": "D",
+    "description": "Admin views engagement summary",
+    "steps": [
+      "Admin GET /api/admin/analytics/engagement",
+      "Assert response includes average_progress_percentage (system-wide)",
+      "Assert response includes learner_count_by_band (system-wide)"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F078",
+    "category": "performance",
+    "story": "E5-S2",
+    "group": "D",
+    "description": "Analytics queries respond within SLA",
+    "steps": [
+      "Create dataset with 100-500 learners",
+      "Measure instructor analytics query time (GET /api/courses/{id}/analytics)",
+      "Assert response time < 2 seconds",
+      "Measure admin analytics query time",
+      "Assert response time < 3 seconds"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  },
+  {
+    "id": "F079",
+    "category": "functional",
+    "story": "E5-S2",
+    "group": "D",
+    "description": "No predictive analytics in MVP",
+    "steps": [
+      "Verify analytics endpoints return deterministic aggregations only",
+      "Verify no AI-based at-risk detection, dropout prediction, or ML models",
+      "Confirm all numbers derived from snapshots, not predictions"
+    ],
+    "passes": false,
+    "last_evaluated": null,
+    "failure_reason": null,
+    "failure_layer": null
+  }
+]
