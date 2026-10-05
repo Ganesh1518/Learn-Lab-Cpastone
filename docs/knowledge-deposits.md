@@ -4,6 +4,26 @@ Recurring patterns, mistakes, and lessons learned encoded into hooks, skills, an
 
 ---
 
+## Login Rate Limiter — Accepted Concurrency Limitation (Group A)
+
+**Context:** Three rounds of review on `backend/src/service/auth_service.py`'s `_LoginRateLimiter`:
+
+1. **Round 1:** Login rate limiting was missing entirely (explicit AC in `specs/stories/E1-S2.md`, not deferred scope per the BRD). Fixed: added `_LoginRateLimiter`, 5 attempts/15min, 429 `RATE_LIMITED`.
+2. **Round 2:** The round-1 fix had a TOCTOU race — `check()` and `record_failure()` were separate calls straddling an `await`, so concurrent requests could all pass the check before any recorded a failure, bypassing the limit entirely. Fixed: merged into one synchronous `check_and_reserve()` called before the yielding await, exploiting asyncio's cooperative scheduling (sync code can't be preempted) instead of adding a lock.
+3. **Round 3:** The round-2 fix introduced a narrower, accepted limitation rather than a defect.
+
+**Accepted limitation (do not re-open for this):**
+- Reservations are optimistic: every `check_and_reserve()` call reserves a slot before the outcome is known.
+- `clear()` wipes the whole `(email, IP)` bucket on any success, not just the caller's own reservation.
+- Under concurrent requests for the *same* (email, IP), a successful login can erase a sibling request's still-in-flight failed-attempt record, and a burst of 6+ truly simultaneous correct-password requests could see trailing ones rejected before an earlier one resolves.
+- **Why this is acceptable:** it only affects the limiter's precision under same-account concurrent traffic. It does not weaken authentication — laundering a failure this way requires a concurrent *success* on the same credentials, which an attacker without the password cannot produce. No additional password guesses are gained.
+- **Why we stopped here:** three review rounds on one file is diminishing returns; this finding's severity was already disputed between the security review (low, availability-only) and the clean-code review (same mechanic, framed as "should fix"). Decided to document rather than chase a fourth round.
+- **Revisit if:** real-world concurrent-login patterns (e.g., SSO redirect storms, flaky mobile retry logic) make this user-visible, or if the limiter is ever moved to a shared store (Redis) for multi-process deployment — the same-bucket-clear design should be reconsidered at that point anyway.
+
+**Also encoded:** the limiter is in-memory/single-process only (no Redis) — correct for the current single-container MVP deployment, but each worker/process would get its own independent budget if ever scaled horizontally. Tracked, not fixed, per the same MVP-scope reasoning as other deferred infra in this project.
+
+---
+
 ## Quiz Grading Determinism
 
 **Mistake:** Using floating-point division for quiz scores.
