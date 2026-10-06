@@ -2,6 +2,7 @@ stages:
   - lint
   - typecheck
   - test
+  - review
   - build
   - coverage
 
@@ -139,6 +140,34 @@ build_frontend_image:
     - main
   when: manual
 
+# Claude Code Action (equivalent) — automated review on merge requests.
+# GitHub's `anthropics/claude-code-action` has no direct GitLab CI equivalent, so this stage
+# invokes the Claude Code CLI itself, headless, against the MR diff — the same /code-review
+# flow a human would run locally, gated behind CI so it runs on every MR automatically.
+# Requires an `ANTHROPIC_API_KEY` CI/CD variable (masked, protected) to be configured in the
+# GitLab project settings — this job is a no-op (not a failure) if that variable is unset, so
+# it doesn't block merges in forks/environments that haven't configured it.
+claude_code_review:
+  stage: review
+  image: node:18
+  before_script:
+    - npm install -g @anthropic-ai/claude-code
+  script:
+    - |
+      if [ -z "$ANTHROPIC_API_KEY" ]; then
+        echo "ANTHROPIC_API_KEY not configured — skipping automated Claude Code review."
+        echo "Configure it under Settings > CI/CD > Variables (masked, protected) to enable this stage."
+        exit 0
+      fi
+      echo "Running Claude Code review against the merge request diff..."
+      claude --print "Review the diff between origin/main and HEAD for correctness bugs, \
+        security issues, and violations of this project's documented rules in \
+        docs/knowledge-deposits.md. Report findings concisely; do not modify any files." \
+        --permission-mode plan
+  allow_failure: true
+  only:
+    - merge_requests
+
 # Coverage Report
 pages:
   stage: coverage
@@ -173,13 +202,18 @@ migration_check:
     - pip install uv
     - cd backend && uv sync --frozen
   script:
-    - echo "Checking migrations are append-only..."
-    - find . -name "*.py" -path "*/migrations/*" | while read f; do
-        if grep -q "^def downgrade" "$f"; then
-          echo "ERROR: Downgrade migrations not allowed in $f";
-          exit 1;
-        fi;
+    - |
+      echo "Checking migrations are append-only (downgrade() must be empty)..."
+      for f in $(find . -name "*.py" -path "*/migrations/versions/*"); do
+        body=$(awk '/^def downgrade/{found=1; next} found && /^def /{exit} found{print}' "$f" \
+          | grep -v '^\s*#' | grep -v '^\s*$' | grep -v '^\s*pass\s*$' | grep -v '^\s*\.\.\.\s*$')
+        if [ -n "$body" ]; then
+          echo "ERROR: $f has a non-empty downgrade() — migrations must be append-only (NFR-05)"
+          echo "$body"
+          exit 1
+        fi
       done
+      echo "All migrations are append-only."
   only:
     - merge_requests
     - main

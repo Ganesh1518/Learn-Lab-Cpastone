@@ -1,0 +1,23 @@
+{
+  "name": "learnlab",
+  "version": "0.1.0",
+  "description": "LearnLab — Lightweight Learning Management System (AI-Native Engineer Capstone, BC-AINE-011). Project-owned substrate packaging LearnLab's domain-specific agents, skills, commands, and hooks, distinct from the Claude Harness Engine plugin used to build it.",
+  "author": {
+    "name": "LearnLab"
+  },
+  "business_case_id": "BC-AINE-011",
+  "built_with": {
+    "harness": "claude-harness-engine",
+    "harness_version": "1.0.0"
+  },
+  "substrate": {
+    "agents": ".claude/agents/",
+    "skills": ".claude/skills/",
+    "commands": ".claude/commands/",
+    "hooks": ".claude/hooks/"
+  },
+  "stack": {
+    "backend": "Python 3.12 + FastAPI + SQLAlchemy (async) + SQLite",
+    "frontend": "React 18 + Vite + TypeScript + Tailwind CSS"
+  }
+}
