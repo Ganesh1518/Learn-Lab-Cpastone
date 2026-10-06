@@ -39,11 +39,30 @@ Do not modify any files. This is a read-only audit.
 """
 
 
+def _extract_json(text: str) -> dict:
+    """Parse the agent's reply as JSON, tolerating a markdown code fence around it even
+    though the prompt asks for none — models don't always follow that instruction exactly."""
+    stripped = text.strip()
+    if stripped.startswith("```"):
+        stripped = stripped.split("```", 2)[1]
+        if stripped.startswith("json"):
+            stripped = stripped[len("json") :]
+        stripped = stripped.strip()
+    parsed = json.loads(stripped)
+    if not isinstance(parsed, dict) or not isinstance(parsed.get("results"), list):
+        raise ValueError(f"Agent reply did not match the expected shape: {parsed!r}")
+    return parsed
+
+
 async def run_audit() -> dict:
     options = ClaudeAgentOptions(
         cwd=str(REPO_ROOT),
+        # allowed_tools is what actually makes this read-only: Bash/Write/Edit simply
+        # aren't in the model's tool schema, so it cannot invoke them regardless of
+        # permission_mode. permission_mode="plan" is a secondary guard (it would gate
+        # Edit/Write approval if they were offered, which they aren't).
         allowed_tools=["Read", "Grep", "Glob"],
-        permission_mode="plan",  # read-only: no edits, no bash side effects
+        permission_mode="plan",
     )
 
     final_text = ""
@@ -56,18 +75,19 @@ async def run_audit() -> dict:
             if message.is_error:
                 raise RuntimeError(f"Agent run failed: {message.result}")
 
-    return json.loads(final_text)
+    return _extract_json(final_text)
 
 
 def main() -> int:
     try:
         report = asyncio.run(run_audit())
-    except Exception as exc:  # noqa: BLE001 - CLI entrypoint, want a clean error message
+    except (RuntimeError, ValueError, json.JSONDecodeError, OSError) as exc:
         print(f"AC coverage audit failed: {exc}", file=sys.stderr)
         return 1
 
-    uncovered = [r for r in report.get("results", []) if not r.get("covered")]
-    for r in report.get("results", []):
+    results = report["results"]
+    uncovered = [r for r in results if not r.get("covered")]
+    for r in results:
         status = "PASS" if r.get("covered") else "FAIL"
         print(f"[{status}] {r.get('id')}: {r.get('evidence', '(no evidence found)')}")
 
