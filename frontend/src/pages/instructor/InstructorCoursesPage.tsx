@@ -1,32 +1,22 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 
-import { getCourse } from "../../api/coursesApi";
-import { useAuth } from "../../contexts/AuthContext";
+import { listMyCourses } from "../../api/coursesApi";
+import { Alert } from "../../components/ui/Alert";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { CourseStateBadge } from "../../components/ui/Badge";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { Spinner } from "../../components/ui/Spinner";
-import { getCreatedCourseIds, recordCreatedCourse } from "../../lib/instructorCourses";
-import type { Course } from "../../types/course";
+import { useAsync } from "../../hooks/useAsync";
 import { CreateCourseModal } from "./CreateCourseModal";
 
 export function InstructorCoursesPage() {
-  const { user } = useAuth();
-  const [courses, setCourses] = useState<Course[] | null>(null);
+  const { data, error, loading, reload } = useAsync(
+    () => listMyCourses().then((res) => res.items),
+    [],
+  );
   const [showCreate, setShowCreate] = useState(false);
-
-  async function loadCourses() {
-    if (!user) return;
-    const ids = getCreatedCourseIds(user.userId);
-    const results = await Promise.all(ids.map((id) => getCourse(id).catch(() => null)));
-    setCourses(results.filter((course): course is Course => course !== null));
-  }
-
-  useEffect(() => {
-    void loadCourses();
-  }, [user]);
 
   return (
     <div>
@@ -38,9 +28,10 @@ export function InstructorCoursesPage() {
         <Button onClick={() => setShowCreate(true)}>+ New Course</Button>
       </div>
 
-      {courses === null && <Spinner label="Loading courses..." />}
+      {loading && <Spinner label="Loading courses..." />}
+      {error && <Alert tone="danger">{error}</Alert>}
 
-      {courses !== null && courses.length === 0 && (
+      {!loading && !error && data && data.length === 0 && (
         <EmptyState title="No courses yet">
           <p>Create your first course to start building modules, lessons, and quizzes.</p>
           <Button className="mt-3" onClick={() => setShowCreate(true)}>
@@ -49,9 +40,9 @@ export function InstructorCoursesPage() {
         </EmptyState>
       )}
 
-      {courses !== null && courses.length > 0 && (
+      {data && data.length > 0 && (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4">
-          {courses.map((course) => (
+          {data.map((course) => (
             <Card key={course.course_id}>
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <CourseStateBadge state={course.state} />
@@ -80,10 +71,9 @@ export function InstructorCoursesPage() {
       {showCreate && (
         <CreateCourseModal
           onClose={() => setShowCreate(false)}
-          onCreated={(course) => {
-            if (user) recordCreatedCourse(user.userId, course.course_id);
-            setCourses((prev) => [...(prev ?? []), course]);
+          onCreated={() => {
             setShowCreate(false);
+            reload();
           }}
         />
       )}

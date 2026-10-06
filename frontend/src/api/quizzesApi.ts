@@ -18,6 +18,10 @@ export function getQuiz(quizId: string): Promise<Quiz> {
   return apiFetch<Quiz>(`/api/quizzes/${quizId}`);
 }
 
+export function getQuizByLesson(lessonId: string): Promise<Quiz> {
+  return apiFetch<Quiz>(`/api/lessons/${lessonId}/quiz`);
+}
+
 export function addQuestion(quizId: string, body: CreateQuestionRequest): Promise<QuestionListItem> {
   return apiFetch<QuestionListItem>(`/api/quizzes/${quizId}/questions`, { method: "POST", body });
 }

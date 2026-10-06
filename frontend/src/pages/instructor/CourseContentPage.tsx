@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { getCourse } from "../../api/coursesApi";
@@ -7,32 +7,37 @@ import { Alert } from "../../components/ui/Alert";
 import { Button } from "../../components/ui/Button";
 import { CourseStateBadge } from "../../components/ui/Badge";
 import { Spinner } from "../../components/ui/Spinner";
+import { useAsync } from "../../hooks/useAsync";
 import type { Course, Module } from "../../types/course";
 import { AddModuleForm } from "./AddModuleForm";
 import { ModuleCard } from "./ModuleCard";
 
+async function loadCourseWithModules(courseId: string): Promise<{ course: Course; modules: Module[] }> {
+  const course = await getCourse(courseId);
+  const { items: modules } = await listModules(courseId);
+  return { course, modules };
+}
+
 export function CourseContentPage() {
   const { courseId } = useParams<{ courseId: string }>();
-  const [course, setCourse] = useState<Course | null>(null);
-  const [modules, setModules] = useState<Module[] | null>(null);
+  const { data, error, loading, reload } = useAsync(
+    () => loadCourseWithModules(courseId ?? ""),
+    [courseId],
+  );
   const [showAddModule, setShowAddModule] = useState(false);
 
-  useEffect(() => {
-    if (!courseId) return;
-    void getCourse(courseId).then(setCourse);
-    void listModules(courseId).then((res) => setModules(res.items));
-  }, [courseId]);
+  if (loading) return <Spinner label="Loading course..." />;
+  if (error) return <Alert tone="danger">{error}</Alert>;
+  if (!data || !courseId) return null;
 
-  if (!courseId || !course || modules === null) {
-    return <Spinner label="Loading course..." />;
-  }
-
+  const { course, modules } = data;
   const editable = course.state === "DRAFT";
+  const safeCourseId = courseId;
 
   async function handleAddModule(title: string, order: number) {
-    const module = await addModule(courseId!, title, order);
-    setModules((prev) => [...(prev ?? []), module].sort((a, b) => a.order - b.order));
+    await addModule(safeCourseId, title, order);
     setShowAddModule(false);
+    reload();
   }
 
   return (

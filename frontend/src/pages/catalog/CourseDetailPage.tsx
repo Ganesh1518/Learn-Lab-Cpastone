@@ -1,70 +1,92 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { ApiError } from "../../api/client";
 import { getCourse } from "../../api/coursesApi";
 import { createEnrollment } from "../../api/enrollmentsApi";
+import { listLearnerProgress } from "../../api/learnersApi";
 import { listLessons, listModules } from "../../api/modulesApi";
+import { getQuizByLesson } from "../../api/quizzesApi";
 import { Alert } from "../../components/ui/Alert";
 import { Button } from "../../components/ui/Button";
 import { Spinner } from "../../components/ui/Spinner";
 import { useAuth } from "../../contexts/AuthContext";
-import { getLessonQuizId } from "../../lib/lessonQuizzes";
-import { getEnrollments, recordEnrollment } from "../../lib/learnerEnrollments";
+import { useAsync } from "../../hooks/useAsync";
 import type { Course, Lesson, Module } from "../../types/course";
+
+interface LessonWithQuiz {
+  lesson: Lesson;
+  quizId: string | null;
+}
+
+interface CourseDetail {
+  course: Course;
+  contents: Array<{ module: Module; lessons: LessonWithQuiz[] }>;
+  enrolled: boolean;
+}
+
+async function loadCourseDetail(
+  courseId: string,
+  learnerUserId: string | undefined,
+): Promise<CourseDetail> {
+  const course = await getCourse(courseId);
+  const { items: modules } = await listModules(courseId);
+  const contents = await Promise.all(
+    modules.map(async (module) => {
+      const { items: lessons } = await listLessons(courseId, module.module_id);
+      const withQuiz = await Promise.all(
+        lessons.map(async (lesson) => ({
+          lesson,
+          quizId: await getQuizByLesson(lesson.lesson_id)
+            .then((quiz) => quiz.quiz_id)
+            .catch(() => null),
+        })),
+      );
+      return { module, lessons: withQuiz };
+    }),
+  );
+
+  let enrolled = false;
+  if (learnerUserId) {
+    const { items } = await listLearnerProgress(learnerUserId);
+    enrolled = items.some((item) => item.course_id === courseId);
+  }
+
+  return { course, contents, enrolled };
+}
 
 export function CourseDetailPage() {
   const { courseId } = useParams<{ courseId: string }>();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [course, setCourse] = useState<Course | null>(null);
-  const [contents, setContents] = useState<Array<{ module: Module; lessons: Lesson[] }>>([]);
-  const [enrolled, setEnrolled] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [enrollError, setEnrollError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    if (!courseId) return;
-    void getCourse(courseId).then(async (c) => {
-      setCourse(c);
-      const { items: modules } = await listModules(courseId);
-      const withLessons = await Promise.all(
-        modules.map(async (module) => ({
-          module,
-          lessons: (await listLessons(courseId, module.module_id)).items,
-        })),
-      );
-      setContents(withLessons);
-    });
-    if (user?.role === "learner") {
-      setEnrolled(getEnrollments(user.userId).some((e) => e.courseId === courseId));
-    }
-  }, [courseId, user]);
+  const learnerUserId = user?.role === "learner" ? user.userId : undefined;
+  const { data, error, loading, reload } = useAsync(
+    () => loadCourseDetail(courseId ?? "", learnerUserId),
+    [courseId, learnerUserId],
+  );
 
   async function handleEnroll() {
-    if (!courseId || !course || !user) return;
-    setError(null);
+    if (!courseId || !user) return;
+    setEnrollError(null);
     setSubmitting(true);
     try {
-      const enrollment = await createEnrollment(courseId);
-      recordEnrollment(user.userId, {
-        enrollmentId: enrollment.enrollment_id,
-        courseId,
-        courseTitle: course.title,
-        enrolledAt: enrollment.enrolled_at,
-      });
-      setEnrolled(true);
+      await createEnrollment(courseId);
+      reload();
     } catch (err) {
-      if (err instanceof ApiError) {
-        setError(err.message);
-        if (err.code === "DUPLICATE_ENROLLMENT") setEnrolled(true);
-      }
+      if (err instanceof ApiError) setEnrollError(err.message);
     } finally {
       setSubmitting(false);
     }
   }
 
-  if (!course) return <Spinner label="Loading course..." />;
+  if (loading) return <Spinner label="Loading course..." />;
+  if (error) return <Alert tone="danger">{error}</Alert>;
+  if (!data) return null;
+
+  const { course, contents, enrolled } = data;
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -97,7 +119,7 @@ export function CourseDetailPage() {
             <Button onClick={() => navigate("/login")}>Log in to enroll</Button>
           ) : null}
         </div>
-        {error && <Alert tone="danger">{error}</Alert>}
+        {enrollError && <Alert tone="danger">{enrollError}</Alert>}
       </section>
 
       <section aria-label="Course contents" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -106,24 +128,21 @@ export function CourseDetailPage() {
             <div className="bg-slate-50 px-5 py-3.5 text-sm font-semibold">
               {module.order}. {module.title}
             </div>
-            {lessons.map((lesson) => {
-              const quizId = getLessonQuizId(lesson.lesson_id);
-              return (
-                <div
-                  key={lesson.lesson_id}
-                  className="flex items-center justify-between border-t border-slate-100 px-5 py-2.5 pl-8 text-sm text-slate-500"
-                >
-                  <span>
-                    {lesson.order}. {lesson.title}
-                  </span>
-                  {quizId && enrolled && (
-                    <Link to={`/quizzes/${quizId}`} className="rounded-md bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700">
-                      Take quiz
-                    </Link>
-                  )}
-                </div>
-              );
-            })}
+            {lessons.map(({ lesson, quizId }) => (
+              <div
+                key={lesson.lesson_id}
+                className="flex items-center justify-between border-t border-slate-100 px-5 py-2.5 pl-8 text-sm text-slate-500"
+              >
+                <span>
+                  {lesson.order}. {lesson.title}
+                </span>
+                {quizId && enrolled && (
+                  <Link to={`/quizzes/${quizId}`} className="rounded-md bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700">
+                    Take quiz
+                  </Link>
+                )}
+              </div>
+            ))}
           </div>
         ))}
       </section>

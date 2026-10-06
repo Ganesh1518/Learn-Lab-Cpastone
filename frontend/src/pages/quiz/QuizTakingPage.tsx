@@ -1,41 +1,50 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useParams } from "react-router-dom";
 
 import { getQuiz, listAttempts, listQuestions, submitAttempt } from "../../api/quizzesApi";
 import { Alert } from "../../components/ui/Alert";
 import { Button } from "../../components/ui/Button";
 import { Spinner } from "../../components/ui/Spinner";
+import { useAsync } from "../../hooks/useAsync";
 import type { AttemptListItem, AttemptResponse, QuestionListItem, Quiz } from "../../types/quiz";
+
+interface QuizTakingData {
+  quiz: Quiz;
+  questions: QuestionListItem[];
+  attempts: AttemptListItem[];
+}
+
+async function loadQuizTaking(quizId: string): Promise<QuizTakingData> {
+  const quiz = await getQuiz(quizId);
+  const { items: questions } = await listQuestions(quizId);
+  const { items: attempts } = await listAttempts(quizId);
+  return { quiz, questions, attempts };
+}
 
 export function QuizTakingPage() {
   const { quizId } = useParams<{ quizId: string }>();
-  const [quiz, setQuiz] = useState<Quiz | null>(null);
-  const [questions, setQuestions] = useState<QuestionListItem[] | null>(null);
-  const [attempts, setAttempts] = useState<AttemptListItem[]>([]);
+  const { data, error, loading } = useAsync(() => loadQuizTaking(quizId ?? ""), [quizId]);
   const [answers, setAnswers] = useState<Record<string, string | boolean>>({});
   const [result, setResult] = useState<AttemptResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!quizId) return;
-    void getQuiz(quizId).then(setQuiz);
-    void listQuestions(quizId).then((res) => setQuestions(res.items));
-    void listAttempts(quizId).then((res) => setAttempts(res.items));
-  }, [quizId]);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!quizId) return;
-    setError(null);
+    setSubmitError(null);
     try {
       const response = await submitAttempt(quizId, answers);
       setResult(response);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not submit quiz.");
+      setSubmitError(err instanceof Error ? err.message : "Could not submit quiz.");
     }
   }
 
-  if (!quiz || questions === null) return <Spinner label="Loading quiz..." />;
+  if (loading) return <Spinner label="Loading quiz..." />;
+  if (error) return <Alert tone="danger">{error}</Alert>;
+  if (!data) return null;
+
+  const { quiz, questions, attempts } = data;
 
   if (result) {
     return (
@@ -75,7 +84,7 @@ export function QuizTakingPage() {
       <p className="mb-5 text-sm text-slate-500">
         Answer all questions, then submit. Your score appears immediately after submission.
       </p>
-      {error && <Alert tone="danger">{error}</Alert>}
+      {submitError && <Alert tone="danger">{submitError}</Alert>}
       <form onSubmit={handleSubmit}>
         {questions.map((q) => (
           <fieldset key={q.question_id} className="mb-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">

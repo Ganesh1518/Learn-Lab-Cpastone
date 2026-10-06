@@ -9,7 +9,6 @@ import type { ProgressResponse } from "../../types/enrollment";
 export interface EnrolledCourse {
   enrollment_id: string;
   course_title: string;
-  enrolled_at: string;
   progress: ProgressResponse;
   lessons: Lesson[];
   completedLessonIds: Set<string>;
@@ -25,10 +24,7 @@ export function EnrolledCourseCard({ course }: { course: EnrolledCourse }) {
 
   return (
     <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <h2 className="mb-1 text-base font-semibold">{course.course_title}</h2>
-      <p className="mb-3.5 text-xs text-slate-500">
-        Enrolled {new Date(course.enrolled_at).toLocaleDateString()}
-      </p>
+      <h2 className="mb-3.5 text-base font-semibold">{course.course_title}</h2>
       <div className="mb-1.5 flex items-center gap-2.5">
         <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-200">
           <div

@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 
+import { ApiError } from "../../api/client";
 import { browseCourses } from "../../api/coursesApi";
+import { Alert } from "../../components/ui/Alert";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { SelectField } from "../../components/ui/Field";
@@ -16,12 +18,18 @@ export function CatalogPage() {
   const [difficulty, setDifficulty] = useState("");
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<{ items: CourseCatalogItem[]; total_count: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   async function runSearch(targetPage: number) {
     setResult(null);
-    const response = await browseCourses({ search, category, difficulty, page: targetPage, limit: LIMIT });
-    setResult(response);
-    setPage(targetPage);
+    setError(null);
+    try {
+      const response = await browseCourses({ search, category, difficulty, page: targetPage, limit: LIMIT });
+      setResult(response);
+      setPage(targetPage);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not load the course catalog.");
+    }
   }
 
   useEffect(() => {
@@ -75,7 +83,8 @@ export function CatalogPage() {
         <Button type="submit">Search</Button>
       </form>
 
-      {result === null && <Spinner label="Loading courses..." />}
+      {error && <Alert tone="danger">{error}</Alert>}
+      {result === null && !error && <Spinner label="Loading courses..." />}
 
       {result !== null && (
         <>

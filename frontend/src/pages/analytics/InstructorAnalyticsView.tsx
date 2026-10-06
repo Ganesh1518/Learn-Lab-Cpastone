@@ -1,11 +1,9 @@
-import { useEffect, useState } from "react";
-
-import { getCourse, getCourseAnalytics, getCourseLearners } from "../../api/coursesApi";
+import { getCourseAnalytics, getCourseLearners, listMyCourses } from "../../api/coursesApi";
+import { Alert } from "../../components/ui/Alert";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ProgressBandBadge } from "../../components/ui/Badge";
 import { Spinner } from "../../components/ui/Spinner";
-import { getCreatedCourseIds } from "../../lib/instructorCourses";
-import { useAuth } from "../../contexts/AuthContext";
+import { useAsync } from "../../hooks/useAsync";
 import type { CourseAnalyticsResponse, LearnerProgressItem } from "../../types/course";
 import { BandBars } from "./BandBars";
 
@@ -16,30 +14,23 @@ interface CourseAnalytics {
   learners: LearnerProgressItem[];
 }
 
+async function loadAnalytics(): Promise<CourseAnalytics[]> {
+  const { items: courses } = await listMyCourses();
+  return Promise.all(
+    courses.map(async (course) => {
+      const analytics = await getCourseAnalytics(course.course_id);
+      const { items: learners } = await getCourseLearners(course.course_id);
+      return { courseId: course.course_id, courseTitle: course.title, analytics, learners };
+    }),
+  );
+}
+
 export function InstructorAnalyticsView() {
-  const { user } = useAuth();
-  const [courses, setCourses] = useState<CourseAnalytics[] | null>(null);
+  const { data: courses, error, loading } = useAsync(loadAnalytics, []);
 
-  useEffect(() => {
-    if (!user) return;
-    void loadAnalytics(user.userId).then(setCourses);
-  }, [user]);
-
-  async function loadAnalytics(userId: string): Promise<CourseAnalytics[]> {
-    const ids = getCreatedCourseIds(userId);
-    const results = await Promise.all(
-      ids.map(async (courseId) => {
-        const course = await getCourse(courseId);
-        const analytics = await getCourseAnalytics(courseId);
-        const { items: learners } = await getCourseLearners(courseId);
-        return { courseId, courseTitle: course.title, analytics, learners };
-      }),
-    );
-    return results;
-  }
-
-  if (courses === null) return <Spinner label="Loading analytics..." />;
-  if (courses.length === 0) {
+  if (loading) return <Spinner label="Loading analytics..." />;
+  if (error) return <Alert tone="danger">{error}</Alert>;
+  if (!courses || courses.length === 0) {
     return <EmptyState title="No courses yet">Create and publish a course to see analytics.</EmptyState>;
   }
 

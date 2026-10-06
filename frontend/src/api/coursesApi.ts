@@ -55,3 +55,7 @@ export function getCourseLearners(
 ): Promise<{ items: LearnerProgressItem[] }> {
   return apiFetch<{ items: LearnerProgressItem[] }>(`/api/courses/${courseId}/learners`);
 }
+
+export function listMyCourses(): Promise<{ items: Course[] }> {
+  return apiFetch<{ items: Course[] }>("/api/courses/mine");
+}

@@ -1,24 +1,33 @@
-import { useEffect, useState } from "react";
-
 import { getAdminAnalytics, getAdminEngagement, listAdminCourses } from "../../api/adminApi";
+import { Alert } from "../../components/ui/Alert";
 import { CourseStateBadge } from "../../components/ui/Badge";
 import { Spinner } from "../../components/ui/Spinner";
+import { useAsync } from "../../hooks/useAsync";
 import type { AdminAnalyticsResponse, AdminEngagementResponse } from "../../types/analytics";
 import type { Course } from "../../types/course";
 import { BandBars } from "./BandBars";
 
+interface AdminAnalyticsData {
+  stats: AdminAnalyticsResponse;
+  engagement: AdminEngagementResponse;
+  courses: Course[];
+}
+
+async function loadAdminAnalytics(): Promise<AdminAnalyticsData> {
+  const stats = await getAdminAnalytics();
+  const engagement = await getAdminEngagement();
+  const { items: courses } = await listAdminCourses({ limit: 100 });
+  return { stats, engagement, courses };
+}
+
 export function AdminAnalyticsView() {
-  const [stats, setStats] = useState<AdminAnalyticsResponse | null>(null);
-  const [engagement, setEngagement] = useState<AdminEngagementResponse | null>(null);
-  const [courses, setCourses] = useState<Course[] | null>(null);
+  const { data, error, loading } = useAsync(loadAdminAnalytics, []);
 
-  useEffect(() => {
-    void getAdminAnalytics().then(setStats);
-    void getAdminEngagement().then(setEngagement);
-    void listAdminCourses({ limit: 100 }).then((res) => setCourses(res.items));
-  }, []);
+  if (loading) return <Spinner label="Loading analytics..." />;
+  if (error) return <Alert tone="danger">{error}</Alert>;
+  if (!data) return null;
 
-  if (!stats || !engagement || courses === null) return <Spinner label="Loading analytics..." />;
+  const { stats, engagement, courses } = data;
 
   return (
     <div>

@@ -1,42 +1,45 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useParams } from "react-router-dom";
 
 import { getCourse } from "../../api/coursesApi";
-import { addQuestion, createQuiz, getQuiz, listQuestions } from "../../api/quizzesApi";
+import { addQuestion, createQuiz, getQuizByLesson, listQuestions } from "../../api/quizzesApi";
 import { Alert } from "../../components/ui/Alert";
 import { Button } from "../../components/ui/Button";
 import { InputField } from "../../components/ui/Field";
 import { Spinner } from "../../components/ui/Spinner";
-import { getLessonQuizId, recordLessonQuiz } from "../../lib/lessonQuizzes";
+import { useAsync } from "../../hooks/useAsync";
 import type { Course } from "../../types/course";
 import type { QuestionListItem, QuestionType, Quiz } from "../../types/quiz";
 import { AddQuestionForm } from "./AddQuestionForm";
 import { QuestionCard } from "./QuestionCard";
 
+interface QuizBuilderData {
+  course: Course;
+  quiz: Quiz | null;
+  questions: QuestionListItem[];
+}
+
+async function loadQuizBuilder(courseId: string, lessonId: string): Promise<QuizBuilderData> {
+  const course = await getCourse(courseId);
+  const quiz = await getQuizByLesson(lessonId).catch(() => null);
+  const questions = quiz ? (await listQuestions(quiz.quiz_id)).items : [];
+  return { course, quiz, questions };
+}
+
 export function QuizBuilderPage() {
   const { courseId, lessonId } = useParams<{ courseId: string; lessonId: string }>();
-  const [course, setCourse] = useState<Course | null>(null);
-  const [quiz, setQuiz] = useState<Quiz | null>(null);
-  const [questions, setQuestions] = useState<QuestionListItem[]>([]);
+  const { data, error, loading, reload } = useAsync(
+    () => loadQuizBuilder(courseId ?? "", lessonId ?? ""),
+    [courseId, lessonId],
+  );
   const [newQuizTitle, setNewQuizTitle] = useState("");
   const [addingType, setAddingType] = useState<QuestionType | null>(null);
-
-  useEffect(() => {
-    if (!courseId || !lessonId) return;
-    void getCourse(courseId).then(setCourse);
-    const existingQuizId = getLessonQuizId(lessonId);
-    if (existingQuizId) {
-      void getQuiz(existingQuizId).then(setQuiz);
-      void listQuestions(existingQuizId).then((res) => setQuestions(res.items));
-    }
-  }, [courseId, lessonId]);
 
   async function handleCreateQuiz(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!courseId || !lessonId) return;
-    const created = await createQuiz(courseId, lessonId, newQuizTitle);
-    recordLessonQuiz(lessonId, created.quiz_id);
-    setQuiz(created);
+    await createQuiz(courseId, lessonId, newQuizTitle);
+    reload();
   }
 
   async function handleAddQuestion(
@@ -44,22 +47,23 @@ export function QuizBuilderPage() {
     options: string[] | undefined,
     correctAnswer: string | boolean,
   ) {
-    if (!quiz || !addingType) return;
-    await addQuestion(quiz.quiz_id, {
+    if (!data?.quiz || !addingType) return;
+    await addQuestion(data.quiz.quiz_id, {
       type: addingType,
       text,
       options,
       correct_answer: correctAnswer,
-      order: questions.length + 1,
+      order: data.questions.length + 1,
     });
-    const refreshed = await listQuestions(quiz.quiz_id);
-    setQuestions(refreshed.items);
-    setQuiz({ ...quiz, question_count: refreshed.items.length });
     setAddingType(null);
+    reload();
   }
 
-  if (!course) return <Spinner label="Loading..." />;
+  if (loading) return <Spinner label="Loading..." />;
+  if (error) return <Alert tone="danger">{error}</Alert>;
+  if (!data) return null;
 
+  const { course, quiz, questions } = data;
   const editable = course.state === "DRAFT";
 
   if (!quiz) {

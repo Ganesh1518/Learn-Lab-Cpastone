@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 
 import * as authApi from "../api/authApi";
 import { getStoredAccessToken, setStoredAccessToken } from "../api/client";
-import { decodeJwt, isExpired } from "../lib/jwt";
+import { decodeJwt, isExpired } from "../utils/jwt";
 import type { Role } from "../types/user";
 
 export interface AuthUser {

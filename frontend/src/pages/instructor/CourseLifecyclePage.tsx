@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { ApiError } from "../../api/client";
@@ -8,7 +8,8 @@ import { Button } from "../../components/ui/Button";
 import { CourseStateBadge } from "../../components/ui/Badge";
 import { Spinner } from "../../components/ui/Spinner";
 import { useAuth } from "../../contexts/AuthContext";
-import type { Course, CourseState } from "../../types/course";
+import { useAsync } from "../../hooks/useAsync";
+import type { CourseState } from "../../types/course";
 
 const PIPELINE: CourseState[] = ["DRAFT", "PUBLISHED", "UNPUBLISHED", "ARCHIVED"];
 
@@ -28,27 +29,26 @@ function canRequestTransition(state: CourseState, target: CourseState, role: str
 export function CourseLifecyclePage() {
   const { courseId } = useParams<{ courseId: string }>();
   const { user } = useAuth();
-  const [course, setCourse] = useState<Course | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { data: course, error: loadError, loading, reload } = useAsync(
+    () => getCourse(courseId ?? ""),
+    [courseId],
+  );
+  const [transitionError, setTransitionError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    if (!courseId) return;
-    void getCourse(courseId).then(setCourse);
-  }, [courseId]);
-
-  if (!courseId || !course) {
-    return <Spinner label="Loading course..." />;
-  }
+  if (loading) return <Spinner label="Loading course..." />;
+  if (loadError) return <Alert tone="danger">{loadError}</Alert>;
+  if (!course || !courseId) return null;
+  const safeCourseId = courseId;
 
   async function handleTransition(target: CourseState) {
-    setError(null);
+    setTransitionError(null);
     setSubmitting(true);
     try {
-      const result = await updateCourseState(courseId!, target);
-      setCourse((prev) => (prev ? { ...prev, state: result.state, updated_at: result.updated_at } : prev));
+      await updateCourseState(safeCourseId, target);
+      reload();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not update course state.");
+      setTransitionError(err instanceof ApiError ? err.message : "Could not update course state.");
     } finally {
       setSubmitting(false);
     }
@@ -62,7 +62,7 @@ export function CourseLifecyclePage() {
       <h1 className="mt-1 text-xl font-bold">Course Lifecycle</h1>
       <p className="mb-5 text-sm text-slate-500">{course.title}</p>
 
-      {error && <Alert tone="danger">{error}</Alert>}
+      {transitionError && <Alert tone="danger">{transitionError}</Alert>}
 
       <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="mb-4 flex items-center gap-2 text-sm">

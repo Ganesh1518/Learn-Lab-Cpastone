@@ -48,26 +48,32 @@ export function AddQuestionForm({ type, order, onCancel, onSubmit }: AddQuestion
         />
         {type === "MCQ" ? (
           <div className="mb-3 grid grid-cols-2 gap-2.5">
-            {options.map((opt, i) => (
-              <div key={i} className="flex items-center gap-2">
-                <input
-                  type="radio"
-                  name="new-correct"
-                  checked={correctIndex === i}
-                  onChange={() => setCorrectIndex(i)}
-                />
-                <label>{String.fromCharCode(65 + i)}.</label>
-                <input
-                  type="text"
-                  value={opt}
-                  onChange={(e) =>
-                    setOptions((prev) => prev.map((v, idx) => (idx === i ? e.target.value : v)))
-                  }
-                  placeholder={`Option ${String.fromCharCode(65 + i)} text`}
-                  className="flex-1 rounded-md border border-slate-300 px-2 py-1.5 text-sm"
-                />
-              </div>
-            ))}
+            {options.map((opt, i) => {
+              const letter = String.fromCharCode(65 + i);
+              const radioId = `new-correct-${letter}`;
+              return (
+                <div key={i} className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    id={radioId}
+                    name="new-correct"
+                    checked={correctIndex === i}
+                    onChange={() => setCorrectIndex(i)}
+                  />
+                  <label htmlFor={radioId}>{letter}.</label>
+                  <input
+                    type="text"
+                    value={opt}
+                    onChange={(e) =>
+                      setOptions((prev) => prev.map((v, idx) => (idx === i ? e.target.value : v)))
+                    }
+                    placeholder={`Option ${letter} text`}
+                    aria-label={`Option ${letter} text`}
+                    className="flex-1 rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+                  />
+                </div>
+              );
+            })}
           </div>
         ) : (
           <div className="mb-3 flex gap-5">

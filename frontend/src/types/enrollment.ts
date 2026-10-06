@@ -19,3 +19,11 @@ export interface LessonCompletionResponse {
   lesson_id: string;
   completed_at: string;
 }
+
+export interface LearnerCourseProgressItem {
+  course_id: string;
+  course_title: string;
+  enrollment_id: string;
+  progress_percentage: number;
+  progress_band: string;
+}

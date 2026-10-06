@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { ApiError } from "../api/client";
@@ -46,9 +46,11 @@ export function LoginPage() {
     }
   }
 
-  if (user) {
-    navigate(roleHome[user.role] ?? "/", { replace: true });
-  }
+  useEffect(() => {
+    if (user) {
+      navigate(roleHome[user.role] ?? "/", { replace: true });
+    }
+  }, [user, navigate]);
 
   return (
     <div className="flex min-h-[80vh] items-center justify-center">
