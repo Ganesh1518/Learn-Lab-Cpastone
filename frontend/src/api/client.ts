@@ -48,6 +48,12 @@ export async function apiFetch<TResponse>(
 
   if (!response.ok) {
     const envelope = (await response.json()) as ErrorEnvelope;
+    if (response.status === 401) {
+      setStoredAccessToken(null);
+      if (window.location.pathname !== "/login") {
+        window.location.assign("/login");
+      }
+    }
     throw new ApiError(envelope.error.message, envelope.error.code, response.status);
   }
 

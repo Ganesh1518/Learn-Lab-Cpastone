@@ -4,6 +4,7 @@ import { RouterProvider } from "react-router-dom";
 
 import "./index.css";
 import { router } from "./app/router";
+import { AuthProvider } from "./contexts/AuthContext";
 
 const rootElement = document.getElementById("root");
 if (!rootElement) {
@@ -12,6 +13,8 @@ if (!rootElement) {
 
 ReactDOM.createRoot(rootElement).render(
   <React.StrictMode>
-    <RouterProvider router={router} />
+    <AuthProvider>
+      <RouterProvider router={router} />
+    </AuthProvider>
   </React.StrictMode>,
 );
