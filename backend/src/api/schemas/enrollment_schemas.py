@@ -45,3 +45,15 @@ class LessonCompletionResponse(BaseModel):
     learner_id: UUID
     lesson_id: UUID
     completed_at: datetime
+
+
+class LearnerCourseProgressItem(BaseModel):
+    course_id: UUID
+    course_title: str
+    enrollment_id: UUID
+    progress_percentage: int
+    progress_band: ProgressBand
+
+
+class LearnerCourseProgressListResponse(BaseModel):
+    items: list[LearnerCourseProgressItem]

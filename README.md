@@ -31,6 +31,17 @@ npm run dev -- --port 3000
 open http://localhost:3000
 ```
 
+### Bootstrapping the first admin account
+
+A fresh database has no users, and creating an INSTRUCTOR/ADMIN normally requires an
+already-authenticated admin. Run this once, from `backend/`, to create the first admin account
+directly against the database — it refuses to run if any user already exists:
+
+```bash
+cd backend
+uv run python -m scripts.seed_admin --email admin@example.com --name "Admin" --password <password>
+```
+
 ### Local URLs
 - **Frontend:** http://localhost:3000
 - **Backend API:** http://localhost:8000

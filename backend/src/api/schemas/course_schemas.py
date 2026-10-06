@@ -90,3 +90,7 @@ class CourseCatalogResponse(BaseModel):
     page: int
     limit: int
     total_count: int
+
+
+class InstructorCourseListResponse(BaseModel):
+    items: list[CourseResponse]

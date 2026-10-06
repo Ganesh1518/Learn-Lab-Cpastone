@@ -78,3 +78,16 @@ class EnrollmentRepository:
             .order_by(Enrollment.enrolled_at)
         )
         return [(row[0], row[1]) for row in result.all()]
+
+    async def list_by_learner_with_course(
+        self, learner_id: uuid.UUID
+    ) -> list[tuple[Enrollment, Course]]:
+        """Backs GET /api/learners/{learner_id}/progress (E1-S3 AC1 gap-fill,
+        api-contracts.md "Learner Cross-Course View")."""
+        result = await self._session.execute(
+            select(Enrollment, Course)
+            .join(Course, Enrollment.course_id == Course.id)
+            .where(Enrollment.learner_id == learner_id)
+            .order_by(Enrollment.enrolled_at)
+        )
+        return [(row[0], row[1]) for row in result.all()]

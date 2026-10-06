@@ -230,3 +230,70 @@ async def test_owning_instructor_can_read_learner_progress(client: AsyncClient, 
     )
 
     assert response.status_code == 200
+
+
+async def test_learner_cross_course_progress_lists_every_enrollment(
+    client: AsyncClient, app
+) -> None:
+    """api-contracts.md "Learner Cross-Course View": GET /api/learners/{id}/progress returns
+    one item per enrollment with course_id, course_title, enrollment_id, progress_percentage,
+    progress_band — gap-filled from the E1-S3 AC1 placeholder stub that always returned []."""
+    instructor_token = await _instructor(app, client, email="instructor.p11@example.com")
+    learner_token = await _learner(app, client, email="learner.p11@example.com")
+    import jwt as pyjwt
+
+    learner_id = pyjwt.decode(learner_token, options={"verify_signature": False})["user_id"]
+
+    course_a_id, lesson_a_ids = await build_published_course_with_lessons(
+        client, instructor_token, lesson_count=4
+    )
+    course_b_id, _ = await build_published_course_with_lessons(
+        client, instructor_token, lesson_count=2
+    )
+    enrollment_a_id = await enroll_learner(client, learner_token, course_a_id)
+    enrollment_b_id = await enroll_learner(client, learner_token, course_b_id)
+
+    await client.post(
+        f"/api/enrollments/{enrollment_a_id}/lessons/{lesson_a_ids[0]}/complete",
+        headers={"Authorization": f"Bearer {learner_token}"},
+    )
+
+    response = await client.get(
+        f"/api/learners/{learner_id}/progress",
+        headers={"Authorization": f"Bearer {learner_token}"},
+    )
+
+    assert response.status_code == 200
+    items = {item["enrollment_id"]: item for item in response.json()["items"]}
+    assert set(items) == {enrollment_a_id, enrollment_b_id}
+    assert items[enrollment_a_id]["course_id"] == course_a_id
+    assert items[enrollment_a_id]["progress_percentage"] == 25
+    assert items[enrollment_a_id]["progress_band"] == "0-25"
+    assert items[enrollment_b_id]["progress_percentage"] == 0
+    assert items[enrollment_b_id]["progress_band"] == "0-25"
+
+
+async def test_admin_can_read_any_learner_cross_course_progress(client: AsyncClient, app) -> None:
+    from src.types.enums import Role
+    from tests.integration._course_helpers import seed_user_and_login
+
+    instructor_token = await _instructor(app, client, email="instructor.p12@example.com")
+    learner_token = await _learner(app, client, email="learner.p12@example.com")
+    admin_token = await seed_user_and_login(
+        app, client, email="admin.p12@example.com", name="Admin", role=Role.ADMIN
+    )
+    import jwt as pyjwt
+
+    learner_id = pyjwt.decode(learner_token, options={"verify_signature": False})["user_id"]
+    course_id, _ = await build_published_course_with_lessons(
+        client, instructor_token, lesson_count=1
+    )
+    await enroll_learner(client, learner_token, course_id)
+
+    response = await client.get(
+        f"/api/learners/{learner_id}/progress",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()["items"]) == 1

@@ -41,6 +41,16 @@ class CourseRepository:
         result = await self._session.execute(select(func.count()).select_from(Course))
         return result.scalar_one()
 
+    async def list_by_creator(self, created_by: uuid.UUID) -> list[Course]:
+        """Backs GET /api/courses/mine — an instructor's own courses across every state
+        (DRAFT/PUBLISHED/UNPUBLISHED/ARCHIVED), unlike search_published() which is scoped to
+        PUBLISHED only. Design-completion gap-fill: api-contracts.md specifies no instructor
+        "my courses" endpoint, only the admin-scoped GET /api/admin/courses."""
+        result = await self._session.execute(
+            select(Course).where(Course.created_by == created_by).order_by(Course.created_at.desc())
+        )
+        return list(result.scalars().all())
+
     async def update_state(self, course_id: uuid.UUID, state: CourseState) -> Course | None:
         course = await self.get_by_id(course_id)
         if course is None:

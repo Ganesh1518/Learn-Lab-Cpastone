@@ -1,5 +1,6 @@
-"""POST .../quiz, GET /quizzes/{id}, POST /quizzes/{id}/questions, GET /quizzes/{id}/questions
-(E4-S1); POST/GET /quizzes/{id}/attempts, GET /quizzes/{id}/attempts/{attempt_id} (E4-S2)."""
+"""POST .../quiz, GET /quizzes/{id}, GET /lessons/{id}/quiz, POST /quizzes/{id}/questions,
+GET /quizzes/{id}/questions (E4-S1); POST/GET /quizzes/{id}/attempts,
+GET /quizzes/{id}/attempts/{attempt_id} (E4-S2)."""
 
 import uuid
 
@@ -55,6 +56,16 @@ async def create_quiz(
 @router.get("/quizzes/{quiz_id}", response_model=QuizResponse)
 async def get_quiz(quiz_id: uuid.UUID, db: DbSession, actor: OptionalUser) -> QuizResponse:
     quiz, question_count = await build_quiz_service(db).get_quiz(actor=actor, quiz_id=quiz_id)
+    return _to_quiz_response(quiz, question_count=question_count)
+
+
+@router.get("/lessons/{lesson_id}/quiz", response_model=QuizResponse)
+async def get_quiz_by_lesson(
+    lesson_id: uuid.UUID, db: DbSession, actor: OptionalUser
+) -> QuizResponse:
+    quiz, question_count = await build_quiz_service(db).get_quiz_by_lesson(
+        actor=actor, lesson_id=lesson_id
+    )
     return _to_quiz_response(quiz, question_count=question_count)
 
 

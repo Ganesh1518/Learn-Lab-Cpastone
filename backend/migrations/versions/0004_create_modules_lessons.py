@@ -26,9 +26,9 @@ def upgrade() -> None:
         sa.Column("title", sa.String(length=255), nullable=False),
         sa.Column("order", sa.Integer(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.UniqueConstraint("course_id", "order", name="uq_modules_course_id_order"),
     )
     op.create_index("ix_modules_course_id", "modules", ["course_id"])
-    op.create_unique_constraint("uq_modules_course_id_order", "modules", ["course_id", "order"])
 
     op.create_table(
         "lessons",
@@ -38,9 +38,9 @@ def upgrade() -> None:
         sa.Column("content", sa.Text(), nullable=False),
         sa.Column("order", sa.Integer(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.UniqueConstraint("module_id", "order", name="uq_lessons_module_id_order"),
     )
     op.create_index("ix_lessons_module_id", "lessons", ["module_id"])
-    op.create_unique_constraint("uq_lessons_module_id_order", "lessons", ["module_id", "order"])
 
 
 def downgrade() -> None:

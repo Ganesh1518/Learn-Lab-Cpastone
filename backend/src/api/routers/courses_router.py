@@ -14,6 +14,7 @@ from src.api.schemas.course_schemas import (
     CourseStateUpdateRequest,
     CourseStateUpdateResponse,
     CreateCourseRequest,
+    InstructorCourseListResponse,
 )
 from src.service.analytics_service import build_analytics_service
 from src.service.audit_service import build_audit_service
@@ -91,6 +92,16 @@ async def browse_courses(
         limit=result.limit,
         total_count=result.total_count,
     )
+
+
+@router.get("/mine", response_model=InstructorCourseListResponse)
+async def list_own_courses(db: DbSession, actor: CurrentUser) -> InstructorCourseListResponse:
+    """GET /api/courses/mine — an instructor's own courses across every state. Design-completion
+    gap-fill: api-contracts.md specifies no such endpoint, only the admin-scoped
+    GET /api/admin/courses. Registered before `/{course_id}` so "mine" is never matched as a
+    course_id path param."""
+    courses = await build_course_service(db).list_own_courses(actor=actor)
+    return InstructorCourseListResponse(items=[_to_course_response(course) for course in courses])
 
 
 @router.get("/{course_id}", response_model=CourseResponse)

@@ -121,6 +121,33 @@ class QuizService:
         question_count = await self._quiz_repository.count_questions(quiz_id)
         return quiz_with_course.quiz, question_count
 
+    async def get_quiz_by_lesson(
+        self, *, actor: AuthenticatedActor | None, lesson_id: uuid.UUID
+    ) -> tuple[Quiz, int]:
+        """GET /api/lessons/{lesson_id}/quiz — design-completion gap-fill: api-contracts.md has
+        no lookup from a lesson_id to its quiz (only POST .../quiz, which creates one and returns
+        quiz_id, and GET /quizzes/{quiz_id}, which requires already knowing quiz_id). Same
+        visibility rule as get_quiz()."""
+        lesson = await self._lesson_repository.get_by_id(lesson_id)
+        if lesson is None:
+            raise LessonNotFoundException()
+        module = await self._module_repository.get_by_id(lesson.module_id)
+        if module is None:
+            raise ModuleNotFoundException()
+        course = await self._course_repository.get_by_id(module.course_id)
+        if course is None:
+            raise CourseNotFoundException()
+        if course.state != CourseState.PUBLISHED:
+            if actor is None:
+                raise LessonNotFoundException()
+            AuthorizationService.require_self_or_admin(actor, course.created_by)
+
+        quiz = await self._quiz_repository.get_by_lesson(lesson_id)
+        if quiz is None:
+            raise QuizNotFoundException()
+        question_count = await self._quiz_repository.count_questions(quiz.id)
+        return quiz, question_count
+
     async def add_question(
         self,
         *,

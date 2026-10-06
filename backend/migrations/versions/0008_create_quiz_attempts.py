@@ -33,6 +33,12 @@ def upgrade() -> None:
         sa.Column("answers_fingerprint", sa.String(64), nullable=False),
         sa.Column("score", sa.Integer(), nullable=False),
         sa.Column("submitted_at", sa.DateTime(timezone=True), nullable=False),
+        sa.UniqueConstraint(
+            "quiz_id",
+            "learner_id",
+            "answers_fingerprint",
+            name="uq_quiz_attempts_quiz_id_learner_id_answers_fingerprint",
+        ),
     )
     op.create_index("ix_quiz_attempts_quiz_id", "quiz_attempts", ["quiz_id"])
     op.create_index("ix_quiz_attempts_learner_id", "quiz_attempts", ["learner_id"])
@@ -40,11 +46,6 @@ def upgrade() -> None:
         "ix_quiz_attempts_quiz_id_learner_id_score",
         "quiz_attempts",
         ["quiz_id", "learner_id", "score"],
-    )
-    op.create_unique_constraint(
-        "uq_quiz_attempts_quiz_id_learner_id_answers_fingerprint",
-        "quiz_attempts",
-        ["quiz_id", "learner_id", "answers_fingerprint"],
     )
     op.execute(
         """

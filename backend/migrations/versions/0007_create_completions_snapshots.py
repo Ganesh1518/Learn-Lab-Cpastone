@@ -29,13 +29,11 @@ def upgrade() -> None:
         sa.Column("learner_id", sa.Uuid(), sa.ForeignKey("users.id"), nullable=False),
         sa.Column("lesson_id", sa.Uuid(), sa.ForeignKey("lessons.id"), nullable=False),
         sa.Column("completed_at", sa.DateTime(timezone=True), nullable=False),
+        sa.UniqueConstraint(
+            "learner_id", "lesson_id", name="uq_lesson_completions_learner_id_lesson_id"
+        ),
     )
     op.create_index("ix_lesson_completions_learner_id", "lesson_completions", ["learner_id"])
-    op.create_unique_constraint(
-        "uq_lesson_completions_learner_id_lesson_id",
-        "lesson_completions",
-        ["learner_id", "lesson_id"],
-    )
     op.execute(
         """
         CREATE TRIGGER lesson_completions_no_update

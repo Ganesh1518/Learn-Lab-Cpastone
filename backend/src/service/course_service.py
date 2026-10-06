@@ -86,6 +86,13 @@ class CourseService:
             AuthorizationService.require_self_or_admin(actor, course.created_by)
         return course
 
+    async def list_own_courses(self, *, actor: AuthenticatedActor) -> list[Course]:
+        """GET /api/courses/mine — design-completion gap-fill: api-contracts.md specifies no
+        instructor "my courses across all states" endpoint (only the admin-scoped
+        GET /api/admin/courses), so this mirrors that same create-owned-by-self scoping."""
+        AuthorizationService.require_role(actor, Role.INSTRUCTOR)
+        return await self._course_repository.list_by_creator(actor.user_id)
+
     async def add_module(
         self,
         *,

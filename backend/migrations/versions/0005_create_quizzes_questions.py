@@ -37,9 +37,9 @@ def upgrade() -> None:
         sa.Column("correct_answer", sa.String(length=10), nullable=False),
         sa.Column("order", sa.Integer(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.UniqueConstraint("quiz_id", "order", name="uq_questions_quiz_id_order"),
     )
     op.create_index("ix_questions_quiz_id", "questions", ["quiz_id"])
-    op.create_unique_constraint("uq_questions_quiz_id_order", "questions", ["quiz_id", "order"])
 
 
 def downgrade() -> None:

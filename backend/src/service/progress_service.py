@@ -57,6 +57,15 @@ class ProgressResult:
     progress_band: ProgressBand
 
 
+@dataclass(frozen=True)
+class LearnerCourseProgressRow:
+    course_id: uuid.UUID
+    course_title: str
+    enrollment_id: uuid.UUID
+    progress_percentage: int
+    progress_band: ProgressBand
+
+
 class ProgressService:
     def __init__(
         self,
@@ -138,6 +147,28 @@ class ProgressService:
         return ProgressResult(
             snapshot=snapshot, progress_band=compute_progress_band(snapshot.progress_percentage)
         )
+
+    async def list_learner_progress(self, learner_id: uuid.UUID) -> list[LearnerCourseProgressRow]:
+        """api-contracts.md "Learner Cross-Course View" (GET /api/learners/{learner_id}/progress,
+        E1-S3 AC1 gap-fill). Auth is enforced by the caller
+        (AuthorizationService.require_self_or_admin) before this is invoked."""
+        rows = await self._enrollment_repository.list_by_learner_with_course(learner_id)
+        results: list[LearnerCourseProgressRow] = []
+        for enrollment, course in rows:
+            snapshot = await self._progress_snapshot_repository.get_latest_by_enrollment(
+                enrollment.id
+            )
+            percentage = snapshot.progress_percentage if snapshot is not None else 0
+            results.append(
+                LearnerCourseProgressRow(
+                    course_id=course.id,
+                    course_title=course.title,
+                    enrollment_id=enrollment.id,
+                    progress_percentage=percentage,
+                    progress_band=compute_progress_band(percentage),
+                )
+            )
+        return results
 
 
 def build_progress_service(session: AsyncSession) -> ProgressService:

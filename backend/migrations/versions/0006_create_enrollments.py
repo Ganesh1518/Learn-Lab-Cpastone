@@ -29,12 +29,10 @@ def upgrade() -> None:
         sa.Column("learner_id", sa.Uuid(), sa.ForeignKey("users.id"), nullable=False),
         sa.Column("course_id", sa.Uuid(), sa.ForeignKey("courses.id"), nullable=False),
         sa.Column("enrolled_at", sa.DateTime(timezone=True), nullable=False),
+        sa.UniqueConstraint("learner_id", "course_id", name="uq_enrollments_learner_id_course_id"),
     )
     op.create_index("ix_enrollments_learner_id", "enrollments", ["learner_id"])
     op.create_index("ix_enrollments_course_id", "enrollments", ["course_id"])
-    op.create_unique_constraint(
-        "uq_enrollments_learner_id_course_id", "enrollments", ["learner_id", "course_id"]
-    )
 
     op.execute(
         """
