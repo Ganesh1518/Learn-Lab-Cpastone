@@ -4,49 +4,42 @@
 .env.production
 .env.*.local
 
-# Python
-__pycache__/
+# Python — only patterns this project's actual tooling (uv) generates. Legacy
+# setuptools/distutils artifacts (build/, lib/, lib64/, parts/, sdist/, wheels/, eggs/, etc.)
+# were deliberately removed from this list: as unanchored patterns they silently matched
+# legitimate project directories by coincidence (.claude/skills/build/, frontend/src/lib/),
+# excluding real substrate/source files from every commit without any error or warning.
+# uv/pyproject.toml-based projects don't produce those legacy artifacts, so there's nothing
+# to gain from keeping them and real risk in keeping them unanchored.
+backend/__pycache__/
+backend/**/__pycache__/
 *.py[cod]
 *$py.class
 *.so
 .Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-pip-wheel-metadata/
-share/python-wheels/
 *.egg-info/
 .installed.cfg
 *.egg
 MANIFEST
-.pytest_cache/
-.mypy_cache/
+backend/.pytest_cache/
+backend/.mypy_cache/
 .dmypy.json
 dmypy.json
-.ruff_cache/
-htmlcov/
-.coverage
-.coverage.*
+backend/.ruff_cache/
+backend/htmlcov/
+backend/.coverage
+backend/.coverage.*
 coverage-report/
 *.cover
 
-# Virtual environments
-.venv
+# Virtual environments — uv.lock is a lockfile (like package-lock.json), not an ephemeral
+# venv artifact; it must be committed for reproducible installs, so it does NOT belong here.
+backend/.venv/
 env/
 venv/
 ENV/
 env.bak/
 venv.bak/
-uv.lock
 
 # Node/Frontend
 node_modules/
@@ -57,7 +50,7 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 .pnpm-store/
-dist/
+frontend/dist/
 .env.local
 .env.*.local
 
@@ -73,19 +66,13 @@ dist/
 *.db
 *.sqlite
 *.sqlite3
-data/
+backend/data/
 
 # Test artifacts
-.pytest_cache/
 playwright-report/
 test-results/
 .nyc_output/
 coverage/
-
-# Build artifacts
-build/
-dist/
-*.egg-info/
 
 # OS
 .DS_Store
