@@ -3,21 +3,62 @@ date: 2026-10-05
 mode: full (resume mode — brd/spec/design already approved, starting at implementation)
 groups_completed: [A, B, C, D]
 groups_remaining: []
-current_group: none — ALL 13 STORIES ACROSS ALL 5 EPICS IMPLEMENTED
+current_group: Group E (frontend + E2E) in progress
 current_stories: []
 sprint_contract: none
-last_commit: c6f9da6 (group-c-enrollment-progress) — Group D commit pending on group-d-quiz-grading-analytics
-features_passing: 214 / 214 (Groups A+B+C+D backend)
-coverage: 96% (Groups A+B+C+D backend)
+last_commit: 673a016 (group-e-frontend-ui) — real React frontend for all 11 screens,
+  wired to all backend endpoints including 4 gap-fixes found during this phase
+features_passing: 230 / 230 backend (Groups A+B+C+D+gap-fixes); frontend build/lint/types clean
+coverage: 96% backend
 learned_rules: 4 (login rate limiter concurrency edge case; bare `assert` anti-pattern
   recurring across story groups; async SQLAlchemy begin_nested/MissingGreenlet gotcha
   (now 3x-duplicated, flagged as technical debt); quiz answer-key leak — caught by
   security review, fixed, independently re-verified — see docs/knowledge-deposits.md
 blocked_stories: none
 errors: none
-next_action: All backend implementation complete. Remaining work: Playwright E2E tests
-  (/test), formal /evaluate pass, /capstone-audit, and connecting a real git remote +
-  opening PRs (see PR/Remote Status section below — this is the main outstanding gap)
+next_action: Playwright E2E suite COMPLETE — 23 passed, 1 fixme (documented known backend
+  gap), 0 failed, verified stable across multiple runs by the coordinator directly.
+  Remaining: formal /evaluate pass, /capstone-audit, connecting a real git remote and
+  opening PRs (main outstanding gap, see PR/Remote Status section below).
+
+E2E SUITE SUMMARY (e2e/, 6 spec files + fixtures):
+  AC-01 Enrollment, AC-02 Course Creation, AC-03 Content Authoring, AC-04 Publication,
+  AC-05 Quiz Engine, AC-06 Multi-Attempt (incl. the answer-key-leak regression test),
+  AC-07 Progress, AC-08 State Machine, AC-09 Instructor Analytics, NFR-04 RBAC — all
+  covered and passing. AC-10 Admin Console covered but test.fixme()'d: GET /api/admin/courses
+  is spec'd in api-contracts.md but was never implemented (confirmed during the backend
+  gap-fix phase, explicitly out of scope there) — admin_router.py only has
+  POST /users, PATCH /users/{id}/role, GET /analytics, GET /analytics/engagement.
+  AdminAnalyticsView.tsx calls the missing route in the same Promise.all as working calls,
+  so the 404 fails the whole admin dashboard. Screenshots in e2e/screenshots/.
+
+REAL BUG FOUND AND FIXED DURING E2E: LoginPage.tsx had a stale-closure race — handleSubmit
+  navigated to "/" (-> /catalog) immediately after login() resolved, racing ahead of the
+  user-dependent useEffect that does the role-based redirect, so every login landed on
+  /catalog regardless of role. Fixed: only navigate in handleSubmit when returning to a
+  specific page (location.state.from); otherwise let the effect handle role-based routing.
+  3-line fix, verified: all 3 previously-failing redirect tests pass, 230/230 backend tests
+  unaffected, npm run build/lint clean. Reviewed (security + clean-code, both CLEAR).
+
+DEFERRED NON-BLOCKING FINDINGS (explicit user instruction — fix later if needed):
+  Frontend:
+  - InstructorCoursesPage useAsync has empty deps array -> stale course list across an
+    account switch within the same tab (client-side display only, not an API-layer leak)
+  - CatalogPage wasn't migrated to the shared useAsync hook (has its own working error
+    handling already, just a DRY inconsistency)
+  - 3x .catch(() => null) for quiz-lookup swallows all errors, not just 404s (low severity)
+  E2E suite (e2e/):
+  - Duplicated localStorage access-token extraction across 3 spec files (no shared helper)
+  - Duplicated course-ID-from-URL parsing in course-lifecycle.spec.ts
+  - Duplicated UI-login boilerplate across several spec files (no shared uiLogin helper)
+  - Missing learner-vs-learner IDOR test for AC-07 progress endpoint
+  - Missing negative-path (non-admin -> 403) test for the admin-only system-wide analytics
+    endpoint
+  Backend (pre-existing, confirmed real, from the gap-fix phase):
+  - GET /api/admin/courses is spec'd but not implemented — needed to un-skip the AC-10
+    E2E test and make AdminAnalyticsView.tsx's admin-courses-list feature actually work
+  - seed_admin.py's refuse-if-user-exists check is not race-safe under concurrent
+    invocation (documented limitation, acceptable for single-operator manual bootstrap)
 
 ---
 

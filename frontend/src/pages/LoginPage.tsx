@@ -31,7 +31,12 @@ export function LoginPage() {
     try {
       await login(email, password);
       const from = (location.state as { from?: Location })?.from?.pathname;
-      navigate(from ?? "/", { replace: true });
+      // Only navigate here when returning to a specific page the user was redirected from.
+      // Otherwise, let the `user`-dependent effect below send them to their role's home page —
+      // navigating to "/" here would race ahead of it and land everyone on /catalog instead.
+      if (from) {
+        navigate(from, { replace: true });
+      }
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.code === "RATE_LIMITED") {
