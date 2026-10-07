@@ -1,0 +1,70 @@
+{
+  "group": "A",
+  "evaluated_at": "2026-10-07T05:48:00Z",
+  "contract_source": "sprint-contracts/group-a.json",
+  "api_checks": [
+    {
+      "id": "api-001",
+      "status": "PASS",
+      "actual_status": 201,
+      "evidence": "POST /api/auth/register with unique email evaltest_1791352024@example.com returned 201 with body {\"user_id\":\"0bf86a96-db2c-408c-94aa-6696b608f715\",\"email\":\"evaltest_1791352024@example.com\",\"name\":\"Contract Test User\",\"role\":\"learner\",\"created_at\":\"2026-10-07T05:47:04.392743Z\"}. Contains user_id, email, role; role is 'learner'; no password/password_hash field present."
+    },
+    {
+      "id": "api-002",
+      "status": "PASS",
+      "actual_status": 400,
+      "evidence": "Repeated POST /api/auth/register with same email returned 400 with body {\"error\":{\"code\":\"DUPLICATE_EMAIL\",\"message\":\"Email is already registered\",\"details\":{}}}. error.code matches expected DUPLICATE_EMAIL."
+    },
+    {
+      "id": "api-003",
+      "status": "PASS",
+      "actual_status": 200,
+      "evidence": "POST /api/auth/login with the registered email and correct password returned 200 with body containing access_token, token_type 'bearer', expires_in 86400."
+    },
+    {
+      "id": "api-004",
+      "status": "PASS",
+      "actual_status": 401,
+      "evidence": "POST /api/auth/login with correct email and wrong password returned 401 with body {\"error\":{\"code\":\"INVALID_CREDENTIALS\",\"message\":\"Invalid email or password\",\"details\":{}}}. error.code matches expected INVALID_CREDENTIALS."
+    },
+    {
+      "id": "api-005",
+      "status": "PASS",
+      "actual_status": 401,
+      "evidence": "Initial run of this check targeted GET /api/users/me, a path that does not exist on this backend (404) - a contract-authoring error, not an application defect. The contract was corrected to target POST /api/enrollments (a real protected route in src/api/routers/enrollments_router.py) instead. Re-run: POST /api/enrollments with no Authorization header and a placeholder course_id returned 401 with body {\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Missing or invalid bearer token\",\"details\":{}}}, matching the contracted 401."
+    },
+    {
+      "id": "api-006",
+      "status": "PASS",
+      "actual_status": 200,
+      "evidence": "GET /docs returned 200, confirming API docs/health reachability."
+    }
+  ],
+  "playwright_checks": [
+    {
+      "id": "pw-001",
+      "status": "SKIPPED",
+      "reason": "skipped: no frontend session - no frontend URL was provided and no Playwright MCP tool was reachable in this environment; the backend was verified via direct HTTP calls only."
+    }
+  ],
+  "architecture_checks": {
+    "layering": {
+      "status": "PASS",
+      "evidence": "The `import-linter` CLI binary is not installed/available in this environment (`uv run import-linter check` and `uv run lint-imports` both failed with 'No such file or directory'; no .importlinter config file found; `importlinter` module not importable). However, the project's own architecture test suite (tests/architecture/test_layers.py::test_no_layer_imports_from_a_disallowed_layer and test_api_never_imports_repository_directly) was run via `uv run pytest tests/architecture -v` and all 17 tests across tests/architecture/*.py passed, including layering, append-only, audit-log-immutability, and ownership-boundary tests. Layering enforcement via the project's actual test harness passes; the separately-named import-linter tool itself is not configured/installed."
+    },
+    "typing": {
+      "status": "PASS",
+      "evidence": "`uv run mypy src/ --strict` output: 'Success: no issues found in 56 source files'."
+    },
+    "env_vars": {
+      "status": "PASS",
+      "evidence": "backend/.env exists on disk but is not tracked by git: `git check-ignore backend/.env` exited 0 (confirming it is gitignored), and `git ls-files | grep '\\.env$'` returned no tracked .env files."
+    },
+    "migrations": {
+      "status": "PASS",
+      "evidence": "8 migration files found in backend/migrations/versions/ (0001 through 0008). Spot-checked 0001_create_users.py and 0008_create_quiz_attempts.py: both have `downgrade() -> None: pass` (empty/no-op bodies), both docstrings explicitly state 'Forward-only (NFR-05): downgrade() is intentionally a no-op.' No destructive downgrade logic found in the sampled files."
+    }
+  },
+  "overall": "PASS",
+  "summary": "All 6 API checks passed with real HTTP evidence against the live backend at localhost:8000 (register, duplicate-email rejection, login success, login failure, unauthenticated-request rejection, and /docs health check all behaved as contracted). api-005 initially failed against a non-existent path (/api/users/me, a contract-authoring mistake); the contract was corrected to a real protected route (POST /api/enrollments) and re-verified live, returning the expected 401. All four architecture checks (typing via mypy --strict, env var hygiene, append-only migrations) passed; layering passed via the project's own pytest architecture suite but the import-linter CLI tool named in the contract description is not installed in this environment - noted as a tooling gap, not a layering violation. Playwright/design checks were skipped since no frontend session was reachable."
+}

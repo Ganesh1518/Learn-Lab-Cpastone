@@ -1,0 +1,103 @@
+{
+  "group": "A",
+  "stories": ["E1-S1", "E1-S2", "E1-S3", "E5-S3"],
+  "features": [
+    "F001", "F002", "F003", "F004", "F005", "F006",
+    "F007", "F008", "F009", "F010", "F011", "F012",
+    "F013", "F014", "F015", "F016", "F017", "F018",
+    "F019", "F020", "F021", "F022", "F023"
+  ],
+  "contract": {
+    "api_checks": [
+      {
+        "id": "api-001",
+        "method": "POST",
+        "path": "/api/auth/register",
+        "headers": { "Content-Type": "application/json" },
+        "body": { "email": "{{unique_email}}", "password": "Password123!", "name": "Contract Test User" },
+        "expected_status": 201,
+        "expected_body_contains": ["user_id", "email", "role"],
+        "description": "F002 - valid registration returns 201 with learner role, no password in response"
+      },
+      {
+        "id": "api-002",
+        "method": "POST",
+        "path": "/api/auth/register",
+        "headers": { "Content-Type": "application/json" },
+        "body": { "email": "{{unique_email}}", "password": "Password123!", "name": "Dup Test" },
+        "repeat_with_same_body": true,
+        "expected_status": 400,
+        "expected_error_code": "DUPLICATE_EMAIL",
+        "description": "F001 - second registration with same email is rejected"
+      },
+      {
+        "id": "api-003",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": { "Content-Type": "application/json" },
+        "body": { "email": "{{unique_email}}", "password": "Password123!" },
+        "expected_status": 200,
+        "expected_body_contains": ["access_token"],
+        "description": "F007 - valid login returns JWT bearer token"
+      },
+      {
+        "id": "api-004",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": { "Content-Type": "application/json" },
+        "body": { "email": "{{unique_email}}", "password": "WrongPassword!" },
+        "expected_status": 401,
+        "expected_error_code": "INVALID_CREDENTIALS",
+        "description": "F008 - login rejects invalid password"
+      },
+      {
+        "id": "api-005",
+        "method": "POST",
+        "path": "/api/enrollments",
+        "headers": { "Content-Type": "application/json" },
+        "body": { "course_id": "00000000-0000-0000-0000-000000000000" },
+        "expected_status": 401,
+        "description": "F016 - unauthorized request without JWT returns 401"
+      },
+      {
+        "id": "api-006",
+        "method": "GET",
+        "path": "/docs",
+        "headers": {},
+        "expected_status": 200,
+        "description": "Health/availability check - API docs reachable"
+      }
+    ],
+    "playwright_checks": [
+      {
+        "id": "pw-001",
+        "description": "Login page loads and shows the login form",
+        "url": "/login",
+        "steps": [
+          { "action": "navigate", "selector": null, "value": "/login", "assertion": "page loaded" },
+          { "action": "assert_visible", "selector": "getByRole('button', { name: 'Log in' })", "value": null, "assertion": "login button visible" }
+        ]
+      }
+    ],
+    "design_checks": {
+      "visual_hierarchy": { "required": false, "min_score": 7 },
+      "accessibility": { "required": false, "min_score": 5 },
+      "responsiveness": { "required": false, "min_score": 7 },
+      "interaction_feedback": { "required": false, "min_score": 5 }
+    },
+    "performance_checks": [
+      {
+        "endpoint": "/docs",
+        "max_response_time_ms": 1000,
+        "method": "GET"
+      }
+    ],
+    "architecture_checks": {
+      "layering": { "required": true, "description": "No upward imports across layers (enforced by tests/architecture/*.py and import-linter)" },
+      "typing": { "required": true, "description": "All functions have type annotations (mypy --strict)" },
+      "folder_structure": { "required": true, "description": "Files match layered structure: types -> config -> repository -> service -> api" },
+      "env_vars": { "required": true, "description": "No hardcoded secrets - JWT_SECRET and DATABASE_URL loaded from .env" },
+      "migrations": { "required": true, "description": "Alembic migrations applied, append-only (no destructive downgrade bodies)" }
+    }
+  }
+}
