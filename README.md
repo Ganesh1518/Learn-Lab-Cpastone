@@ -18,14 +18,23 @@ A lightweight, AI-native Learning Management System for EdTech featuring instruc
 ```bash
 # Install dependencies and run tests
 ./init.sh
+```
 
-# Start backend (in one terminal)
+**Option A — one command (recommended):**
+```bash
+./dev.sh
+```
+Starts both servers, waits for health checks, and opens http://localhost:3000 in your browser. Press `Ctrl+C` to stop both.
+
+**Option B — manual, two terminals:**
+```bash
+# Terminal 1 — backend
 cd backend
 uv run uvicorn src.main:app --reload --port 8000
 
-# Start frontend (in another terminal)
+# Terminal 2 — frontend
 cd frontend
-npm run dev -- --port 3000
+npm run dev
 
 # Open browser
 open http://localhost:3000
@@ -39,8 +48,10 @@ directly against the database — it refuses to run if any user already exists:
 
 ```bash
 cd backend
-uv run python -m scripts.seed_admin --email admin@example.com --name "Admin" --password <password>
+ADMIN_PASSWORD=<password> uv run python -m scripts.seed_admin --email admin@example.com --name "Admin"
 ```
+
+(`ADMIN_PASSWORD` must be an environment variable, not a `--password` flag, so it never ends up in shell history or a `ps` listing.)
 
 ### Local URLs
 - **Frontend:** http://localhost:3000
