@@ -334,3 +334,4 @@ See CLAUDE.md and docs/tdd.md for detailed development guide.
 - **Substrate:** Learner (specifications, CLAUDE.md, CI/CD, agent/skill definitions)
 
 **Last Updated:** 2026-10-05
+# Learn-Lab-Cpastone
